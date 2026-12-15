@@ -21,7 +21,7 @@ Built and tested on an Intel Mac mini (2018) with macOS 15. Sensor names and som
 
 ```sh
 git clone <this repo> && cd mac-system-dashboard
-./install.sh
+sh install.sh
 ```
 
 Then open <http://127.0.0.1:8765>. It starts automatically at login (a LaunchAgent called `local.sysdash`). Requires the Xcode Command Line Tools (`xcode-select --install`) for `python3` and `clang`.
@@ -53,8 +53,8 @@ Each of these needs one sudoers rule, limited to a single program. The page show
 ## Uninstall
 
 ```sh
-./uninstall.sh          # keeps your history and settings
-./uninstall.sh --all    # removes them too
+sh uninstall.sh          # keeps your history and settings
+sh uninstall.sh --all    # removes them too
 ```
 
 ## Files
