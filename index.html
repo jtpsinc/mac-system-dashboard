@@ -1,0 +1,1765 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>System Dashboard</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Dashboard">
+<meta name="theme-color" content="#f4f4f2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111111" media="(prefers-color-scheme: dark)">
+<style>
+:root {
+  color-scheme: light;
+  --page: #f4f4f2;
+  --surface-1: #ffffff;
+  --border: #e3e3e0;
+  --grid: #ececea;
+  --axis: #c9c9c6;
+  --text-primary: #191919;
+  --text-secondary: #666666;
+  --series-1: #257de0;  /* blue */
+  --series-2: #f47230;  /* orange */
+  --series-3: #00b894;  /* aqua */
+  --series-4: #f2a600;  /* yellow */
+  --seq: #257de0;
+  --seq-track: #e6eef8;
+  --good: #0aac23; --warning: #fbb315; --serious: #f18a59; --critical: #dc3c3d;
+  --good-text: #006c10;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme=light]) {
+    color-scheme: dark;
+    --page: #111111;
+    --surface-1: #191919;
+    --border: #2c2c2c;
+    --grid: #262626;
+    --axis: #3a3a3a;
+    --text-primary: #efefef;
+    --text-secondary: #9c9c9c;
+    --series-1: #338ced;
+    --series-2: #e76624;
+    --series-3: #00a888;
+    --series-4: #d28e05;
+    --seq: #338ced;
+    --seq-track: #23303f;
+    --good-text: #0aac23;
+  }
+}
+:root[data-theme=dark] {
+    color-scheme: dark;
+    --page: #111111;
+    --surface-1: #191919;
+    --border: #2c2c2c;
+    --grid: #262626;
+    --axis: #3a3a3a;
+    --text-primary: #efefef;
+    --text-secondary: #9c9c9c;
+    --series-1: #338ced;
+    --series-2: #e76624;
+    --series-3: #00a888;
+    --series-4: #d28e05;
+    --seq: #338ced;
+    --seq-track: #23303f;
+    --good-text: #0aac23;
+  }
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--page); color: var(--text-primary);
+  font: 14px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+.num { font-variant-numeric: tabular-nums; }
+header {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px;
+  padding: 20px 24px 8px;
+}
+header h1 { font-size: 22px; font-weight: 600; margin: 0; letter-spacing: -0.01em; }
+header .sub { color: var(--text-secondary); }
+header .live { margin-left: auto; color: var(--text-secondary); font-size: 13px; display: flex; align-items: center; gap: 6px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--good); display: inline-block; }
+.dot.off { background: var(--critical); }
+main { padding: 8px 24px 32px; display: grid; gap: 16px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(170px, 100%), 1fr)); gap: 12px; }
+.card {
+  background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px;
+  padding: 14px 16px; min-width: 0;
+}
+.tile .label { color: var(--text-secondary); font-size: 12px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.04em; }
+.tile .value { font-size: 28px; font-weight: 600; margin: 4px 0 2px; letter-spacing: -0.02em; white-space: nowrap; }
+.tile .value small { font-size: 15px; font-weight: 500; color: var(--text-secondary); margin-left: 2px; }
+.tile .note { color: var(--text-secondary); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.status { display: inline-flex; align-items: center; gap: 5px; font-weight: 500; }
+.status i { font-style: normal; display: inline-grid; place-items: center; width: 15px; height: 15px; border-radius: 50%; font-size: 10px; color: #fff; font-weight: 700; }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(460px, 100%), 1fr)); gap: 16px; }
+.grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); gap: 16px; }
+main > *, .grid2 > *, .grid3 > *, .inner > * { min-width: 0; }
+.tablewrap { overflow-x: auto; }
+@media (max-width: 600px) {
+  header { padding: 14px 12px 6px; }
+  main { padding: 6px 10px 24px; gap: 12px; }
+  .card { padding: 12px; }
+  .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .tile .value { font-size: 24px; }
+  .tools { margin-left: 0; }
+}
+.card h2 { font-size: 15px; font-weight: 600; margin: 0; }
+.card .head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 8px; flex-wrap: wrap; }
+.card .head .meta { color: var(--text-secondary); font-size: 12.5px; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12.5px; color: var(--text-secondary); margin-bottom: 4px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend b { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+.legend em { font-style: normal; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.chart { position: relative; height: 170px; }
+.chart svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.chart text { fill: var(--text-secondary); font-size: 11px; font-variant-numeric: tabular-nums; }
+.tip {
+  position: absolute; pointer-events: none; background: var(--surface-1); border: 1px solid var(--border);
+  border-radius: 8px; padding: 6px 9px; font-size: 12px; box-shadow: 0 4px 16px rgba(0,0,0,.18);
+  white-space: nowrap; display: none; z-index: 5;
+}
+.tip .t { color: var(--text-secondary); margin-bottom: 2px; }
+.tip .r { display: flex; align-items: center; gap: 6px; }
+.tip .r b { width: 8px; height: 8px; border-radius: 2px; }
+.tip .r span:last-child { margin-left: auto; padding-left: 12px; font-variant-numeric: tabular-nums; font-weight: 600; }
+.cores { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px 18px; margin-top: 12px; }
+.core { display: grid; grid-template-columns: 52px 1fr 44px; align-items: center; gap: 8px; font-size: 12.5px; color: var(--text-secondary); }
+.core .bar { height: 8px; background: var(--seq-track); border-radius: 4px; overflow: hidden; }
+.core .bar div { height: 100%; background: var(--seq); border-radius: 4px; transition: width .4s; }
+.core .pct { text-align: right; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th { text-align: left; color: var(--text-secondary); font-weight: 500; font-size: 12px; padding: 4px 6px; border-bottom: 1px solid var(--border); }
+td { padding: 5px 6px; border-bottom: 1px solid var(--grid); }
+tr:last-child td { border-bottom: none; }
+td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+td.txt { white-space: nowrap; color: var(--text-secondary); }
+td.name { max-width: 0; width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.empty { color: var(--text-secondary); font-size: 13px; padding: 8px 6px; }
+dl { display: grid; grid-template-columns: max-content 1fr; gap: 7px 16px; margin: 4px 0 0; font-size: 13px; }
+dt { color: var(--text-secondary); }
+dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.inner { margin-top: 16px; gap: 16px 28px; }
+h3 { font-size: 13px; font-weight: 600; margin: 0 0 6px; color: var(--text-primary); }
+.mini { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-top: 4px; }
+.mini div { background: var(--page); border-radius: 8px; padding: 9px 12px; min-width: 0; }
+.mini span { display: block; color: var(--text-secondary); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mini strong { display: block; font-size: 19px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
+.mini strong .status { font-size: 15px; }
+.mini strong + span { margin-top: 1px; }
+.yes { color: var(--good-text); font-weight: 600; }
+.no { color: var(--text-secondary); }
+.meter { height: 8px; background: var(--seq-track); border-radius: 4px; overflow: hidden; }
+.meter div { height: 100%; background: var(--seq); border-radius: 4px; transition: width .4s; }
+td .meter { width: 70px; display: inline-block; vertical-align: middle; margin-right: 6px; }
+.seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+.seg button { background: none; border: 0; color: var(--text-secondary); padding: 4px 10px; font: inherit; font-size: 12.5px; cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--border); }
+.seg button.on { background: var(--seq); color: #fff; }
+.btn { background: var(--page); color: var(--text-primary); border: 1px solid var(--border); border-radius: 8px; padding: 5px 12px; font: inherit; font-size: 13px; cursor: pointer; }
+.btn:hover { border-color: var(--text-secondary); }
+.btn:disabled { opacity: .5; cursor: default; }
+.btn.danger { color: var(--critical); border-color: var(--critical); }
+a.btn { text-decoration: none; display: inline-block; }
+.rcbar .rcrow { margin-top: 0; }
+.rcbar .foot { margin-top: 2px; }
+.rcrow { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0; }
+.svc { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+.svc:last-child { border-bottom: 0; }
+.svc .what { flex: 1; min-width: 0; }
+.svc .what .foot { margin: 0; }
+.tog { position: relative; width: 36px; height: 20px; flex: none; }
+.tog input { opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; position: absolute; z-index: 1; }
+.tog span { position: absolute; inset: 0; border-radius: 10px; background: var(--border); transition: background .15s; }
+.tog span::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .15s; box-shadow: 0 1px 2px rgba(0,0,0,.3); }
+.tog input:checked + span { background: var(--good); }
+.tog input:checked + span::after { transform: translateX(16px); }
+.tog input:disabled { cursor: default; }
+.tog input:disabled + span { opacity: .45; }
+[hidden] { display: none !important; }
+/* ---------- colors & pictures ---------- */
+:root { --t-compute:#257de0; --t-network:#0098a6; --t-storage:#8a5cf6; --t-power:#f47230; --t-security:#d0479a; --t-system:#6b7a90; }
+:root[data-theme=dark] { --t-compute:#4c9bf0; --t-network:#1fb8c4; --t-storage:#a585ff; --t-power:#f2844a; --t-security:#e56ab3; --t-system:#93a1b5; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme=light]) { --t-compute:#4c9bf0; --t-network:#1fb8c4; --t-storage:#a585ff; --t-power:#f2844a; --t-security:#e56ab3; --t-system:#93a1b5; } }
+.card[data-tone] { background: linear-gradient(color-mix(in srgb, var(--tone) 9%, var(--surface-1)), var(--surface-1) 64px); border-top: 3px solid var(--tone); }
+.card[data-tone="compute"]  { --tone: var(--t-compute); }
+.card[data-tone="network"]  { --tone: var(--t-network); }
+.card[data-tone="storage"]  { --tone: var(--t-storage); }
+.card[data-tone="power"]    { --tone: var(--t-power); }
+.card[data-tone="security"] { --tone: var(--t-security); }
+.card[data-tone="system"]   { --tone: var(--t-system); }
+.card[data-tone] .mini > div { border-left: 3px solid color-mix(in srgb, var(--tone) 70%, transparent); }
+.ico { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; margin-right: 8px; vertical-align: -7px;
+  color: var(--tone); background: color-mix(in srgb, var(--tone) 16%, transparent); }
+.ico svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.tile .label .ico { width: 22px; height: 22px; border-radius: 7px; margin-right: 6px; vertical-align: -6px; }
+.tile .label .ico svg { width: 14px; height: 14px; }
+header { position: relative; align-items: center; margin: 12px 24px 0; padding: 18px 22px; border-radius: 16px; color: #fff;
+  background: radial-gradient(120% 140% at 0% 0%, #4c9bf0 0%, transparent 55%), radial-gradient(120% 160% at 100% 100%, #d0479a 0%, transparent 55%),
+              linear-gradient(120deg, #3a5bd9, #8a5cf6 55%, #0098a6); box-shadow: 0 6px 24px -10px rgba(60,60,160,.55); }
+header h1 { color: #fff; }
+header .sub, header .live { color: rgba(255,255,255,.85); }
+header .btn, header select { background: rgba(255,255,255,.16); color: #fff; border-color: rgba(255,255,255,.35); }
+header select option { color: #191919; }
+header .hero { width: 74px; height: 50px; flex: none; filter: drop-shadow(0 6px 10px rgba(0,0,0,.25)); }
+header .dot { box-shadow: 0 0 0 3px rgba(255,255,255,.25); }
+@media (max-width: 640px) { header { margin: 8px 10px 0; padding: 14px; } header .hero { width: 54px; height: 36px; } }
+
+.qbtn { font: inherit; font-size: 11.5px; padding: 1px 8px; border-radius: 6px; border: 1px solid var(--border); background: var(--page); color: var(--text-secondary); cursor: pointer; }
+.qbtn:hover { color: var(--text-primary); border-color: var(--text-secondary); }
+.qbtn.force { color: var(--critical); border-color: var(--critical); }
+.linkbtn { font: inherit; font-size: 12px; background: none; border: 0; padding: 0; color: var(--seq); cursor: pointer; }
+.bigstats { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; margin-bottom: 12px; }
+.bigstats div { background: var(--page); border-radius: 8px; padding: 9px 12px; }
+.bigstats span { display: block; color: var(--text-secondary); font-size: 12px; }
+.bigstats strong { display: block; font-size: 19px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.bigstats em { font-style: normal; color: var(--text-secondary); font-size: 12px; }
+td .meter.wide { width: 90px; }
+.pill { display: inline-block; font-size: 11px; padding: 0 6px; border-radius: 8px; background: var(--page); color: var(--text-secondary); border: 1px solid var(--border); margin-left: 6px; vertical-align: 1px; }
+.pill.new { color: var(--text-primary); border-color: var(--warning); }
+.curve { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-secondary); }
+.curve input { width: 52px; background: var(--page); color: var(--text-primary); border: 1px solid var(--border); border-radius: 6px; padding: 3px 6px; font: inherit; text-align: right; }
+/* layout customisation */
+.tools { display: flex; gap: 8px; align-items: center; }
+.tools select { font: inherit; font-size: 12.5px; background: var(--surface-1); color: var(--text-primary); border: 1px solid var(--border); border-radius: 8px; padding: 3px 6px; }
+.card .head h2 { cursor: pointer; }
+.card .head h2::after { content: "▾"; font-size: 11px; color: var(--text-secondary); margin-left: 6px; display: inline-block; transition: transform .15s; }
+.card.collapsed .head h2::after { transform: rotate(-90deg); }
+.card.collapsed > :not(.head) { display: none !important; }
+.card.collapsed .head { margin-bottom: 0; }
+.edit-bar { display: none; gap: 4px; }
+body.editing .edit-bar { display: inline-flex; }
+body.editing main > section, body.editing main > .block { outline: 2px dashed var(--border); outline-offset: 6px; border-radius: 12px; }
+.edit-bar button { font: inherit; font-size: 11.5px; padding: 1px 7px; border-radius: 6px; border: 1px solid var(--border); background: var(--page); color: var(--text-primary); cursor: pointer; }
+.card.hiddencard { display: none; }
+body.editing .card.hiddencard { display: block; opacity: .45; }
+main > section { position: relative; }
+.secbar { position: absolute; top: -13px; right: 4px; z-index: 3; }
+.toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 9px 14px; font-size: 13px; box-shadow: 0 6px 24px rgba(0,0,0,.25); z-index: 20; max-width: 90vw; }
+.scroll { max-height: 440px; overflow: auto; }
+td.wrapcell { white-space: normal; width: 100%; }
+.fanctl { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 12px 0 4px; }
+.fanctl h3 { margin: 0; }
+.fanctl label { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-secondary); }
+.fanctl input[type=range] { width: 180px; accent-color: var(--seq); }
+.fanctl output { min-width: 72px; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.fanctl code { flex-basis: 100%; }
+.alertbar { display: flex; flex-direction: column; gap: 8px; }
+.alertbar div { border-radius: 10px; padding: 10px 14px; font-weight: 500; display: flex; align-items: center; gap: 8px; border: 1px solid var(--border); background: var(--surface-1); }
+.alertbar .critical { border-color: var(--critical); }
+.alertbar .warning { border-color: var(--warning); }
+.sw { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; cursor: pointer; }
+.thr { display: grid; grid-template-columns: 1fr auto; gap: 6px 10px; font-size: 13px; align-items: center; }
+.thr input { width: 64px; background: var(--page); color: var(--text-primary); border: 1px solid var(--border); border-radius: 6px; padding: 3px 6px; font: inherit; text-align: right; }
+code { background: var(--page); border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; display: block; font-size: 11.5px; overflow-wrap: anywhere; margin: 6px 0; }
+.foot { color: var(--text-secondary); font-size: 12px; padding: 0 2px; }
+</style>
+</head>
+<body>
+<header>
+  <svg class="hero" viewBox="0 0 74 50" aria-hidden="true">
+    <defs><linearGradient id="mmTop" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f6fa"/><stop offset="1" stop-color="#c9cfdb"/></linearGradient>
+      <linearGradient id="mmSide" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#aeb5c3"/><stop offset="1" stop-color="#8a92a3"/></linearGradient></defs>
+    <ellipse cx="37" cy="46" rx="32" ry="3.2" fill="rgba(0,0,0,.25)"/>
+    <rect x="4" y="24" width="66" height="18" rx="6" fill="url(#mmSide)"/>
+    <rect x="4" y="8" width="66" height="28" rx="8" fill="url(#mmTop)"/>
+    <rect x="9" y="12" width="56" height="2" rx="1" fill="#fff" opacity=".7"/>
+    <rect x="12" y="37" width="12" height="1.6" rx=".8" fill="#5d6577"/>
+    <circle cx="62" cy="38" r="1.4" fill="#7dffa0"/>
+  </svg>
+  <h1 id="host">System Dashboard</h1>
+  <span class="sub" id="subtitle">Loading…</span>
+  <span class="live"><span class="dot" id="liveDot"></span><span id="liveText">Connecting…</span></span>
+  <span class="tools">
+    <select id="theme" aria-label="Appearance"><option value="">Auto</option><option value="light">Light</option><option value="dark">Dark</option></select>
+    <button class="btn" id="editBtn">Customize</button>
+  </span>
+</header>
+<main>
+  <div id="alertBar"></div>
+  <section class="card rcbar" data-key="remote-control" aria-label="Remote control">
+    <div class="head"><h2>Remote control</h2></div>
+      <div class="rcrow">
+        <a class="btn" id="rcScreen" href="#">Open Screen Sharing</a>
+        <button class="btn" data-power="lock">Lock screen</button>
+        <button class="btn" data-power="sleep">Sleep</button>
+        <button class="btn" data-power="restart">Restart</button>
+        <button class="btn" data-power="bootcamp" id="rcWin" hidden><svg viewBox="0 0 24 24" width="13" height="13" style="vertical-align:-2px;margin-right:5px" aria-hidden="true"><path fill="currentColor" d="M3 5.5l7.5-1v7H3zM11.5 4.4L21 3v8.5h-9.5zM3 12.5h7.5v7L3 18.5zM11.5 12.5H21V21l-9.5-1.4z"/></svg>Start Windows…</button>
+        <button class="btn danger" data-power="shutdown">Shut down</button>
+      </div>
+      <div class="foot" id="rcNote"></div>
+  </section>
+  <section class="tiles" aria-label="Current readings">
+    <div class="card tile"><div class="label">CPU</div><div class="value num" id="tCpu">–</div><div class="note" id="tCpuN">&nbsp;</div></div>
+    <div class="card tile"><div class="label">Memory</div><div class="value num" id="tMem">–</div><div class="note" id="tMemN">&nbsp;</div></div>
+    <div class="card tile"><div class="label">GPU</div><div class="value num" id="tGpu">–</div><div class="note" id="tGpuN">&nbsp;</div></div>
+    <div class="card tile"><div class="label">Download</div><div class="value num" id="tDown">–</div><div class="note" id="tDownN">&nbsp;</div></div>
+    <div class="card tile"><div class="label">Upload</div><div class="value num" id="tUp">–</div><div class="note" id="tUpN">&nbsp;</div></div>
+    <div class="card tile"><div class="label">Storage free</div><div class="value num" id="tDisk">–</div><div class="note" id="tDiskN">&nbsp;</div></div>
+    <div class="card tile"><div class="label">Temperature limits</div><div class="value" id="tTherm">–</div><div class="note" id="tThermN">&nbsp;</div></div>
+    <div class="card tile"><div class="label">Uptime</div><div class="value num" id="tUptime">–</div><div class="note" id="tUptimeN">&nbsp;</div></div>
+  </section>
+
+  <section class="grid2">
+    <div class="card">
+      <div class="head"><h2>CPU usage</h2><span class="meta" id="cpuMeta"></span></div>
+      <div class="legend" id="lgCpu"></div>
+      <div class="chart" id="cCpu"></div>
+      <div class="cores" id="cores"></div>
+    </div>
+    <div class="card">
+      <div class="head"><h2>Memory</h2><span class="meta" id="memMeta"></span></div>
+      <div class="legend" id="lgMem"></div>
+      <div class="chart" id="cMem"></div>
+      <div class="foot" id="memFoot" style="margin-top:10px"></div>
+    </div>
+    <div class="card">
+      <div class="head"><h2>Network</h2><span class="meta" id="netMeta"></span></div>
+      <div class="legend" id="lgNet"></div>
+      <div class="chart" id="cNet"></div>
+    </div>
+    <div class="card">
+      <div class="head"><h2>Disk activity</h2><span class="meta">Internal SSD</span></div>
+      <div class="legend" id="lgDisk"></div>
+      <div class="chart" id="cDisk"></div>
+    </div>
+    <div class="card">
+      <div class="head"><h2>This Mac</h2></div>
+      <dl id="info"></dl>
+      <dl id="info2" style="margin-top:7px"></dl>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="sensTitle">
+    <div class="head"><h2 id="sensTitle">Temperatures, fan &amp; power</h2><span class="meta">read from the Mac's sensors every 2 seconds</span></div>
+    <div class="mini" id="sensMini"></div>
+    <div class="fanctl inner" id="fanCtl">
+      <h3>Fan control</h3>
+      <span class="seg" id="fanPresets" hidden><button data-m="auto">Automatic</button><button data-m="curve">Smart curve</button><button data-p="0.33">Medium</button><button data-p="0.66">High</button><button data-p="1">Full speed</button></span>
+      <label id="fanCustom" hidden>Custom <input type="range" id="fanRange" step="100" aria-label="Fan speed"><output id="fanVal"></output><button class="btn" id="fanSet">Set</button></label>
+      <span class="curve" id="fanCurve" hidden>Quiet below <input type="number" id="curveLow" min="40" max="95">°C, full speed at <input type="number" id="curveHigh" min="45" max="100">°C <button class="btn" id="curveSet">Use curve</button></span>
+      <span class="foot" id="fanStatus"></span>
+      <div class="foot" id="fanSetup" hidden style="flex-basis:100%"></div>
+    </div>
+    <div class="grid3 inner">
+      <div><h3>Temperatures</h3><div class="legend" id="lgTemp"></div><div class="chart" id="cTemp"></div></div>
+      <div><h3>Fan speed</h3><div class="legend" id="lgFan"></div><div class="chart" id="cFan"></div></div>
+      <div><h3>Power draw</h3><div class="legend" id="lgPow"></div><div class="chart" id="cPow"></div></div>
+    </div>
+    <div class="grid2 inner">
+      <div><h3>All temperature sensors</h3><div id="sensors"></div></div>
+      <div><h3>Live clock speed</h3><div id="clocks"></div></div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="histTitle">
+    <div class="head"><h2 id="histTitle">History</h2>
+      <span class="seg" id="histRange">
+        <button data-r="1h">1 hour</button><button data-r="6h">6 hours</button><button data-r="24h" class="on">24 hours</button><button data-r="7d">7 days</button><button data-r="30d">30 days</button>
+      </span></div>
+    <div class="foot" id="histNote" style="margin-bottom:6px"></div>
+    <div class="grid3 inner" style="margin-top:4px">
+      <div><h3>CPU usage</h3><div class="chart" id="hCpu"></div></div>
+      <div><h3>Memory used</h3><div class="legend" id="lgHMem"></div><div class="chart" id="hMem"></div></div>
+      <div><h3>Network</h3><div class="legend" id="lgHNet"></div><div class="chart" id="hNet"></div></div>
+      <div><h3>Internet latency</h3><div class="chart" id="hPing"></div></div>
+      <div><h3>Temperatures</h3><div class="legend" id="lgHTemp"></div><div class="chart" id="hTemp"></div></div>
+      <div><h3>Power draw &amp; fan</h3><div class="legend" id="lgHPow"></div><div class="chart" id="hPow"></div></div>
+      <div><h3>Battery backup load</h3><div class="legend" id="lgHUpsLoad"></div><div class="chart" id="hUpsLoad"></div></div>
+      <div><h3>Mains voltage</h3><div class="legend" id="lgHUpsVolt"></div><div class="chart" id="hUpsVolt"></div></div>
+    </div>
+  </section>
+
+  <section class="grid3">
+    <div class="card">
+      <div class="head"><h2>Alerts</h2><span class="meta" id="alertMeta"></span></div>
+      <div id="alertList"></div>
+    </div>
+    <div class="card">
+      <div class="head"><h2>Internet speed test</h2><button class="btn" id="stBtn">Run test</button></div>
+      <div class="foot" id="stStatus" style="margin-bottom:8px">Takes about 20 seconds and uses your full connection while it runs.</div>
+      <div id="stHist"></div>
+    </div>
+    <div class="card">
+      <div class="head"><h2>Software updates</h2><span class="meta" id="swMeta"></span></div>
+      <div id="swList"></div>
+      <h3 style="margin-top:14px">Background items</h3>
+      <div class="foot" style="margin-bottom:4px">Helpers that apps installed to run in the background.</div>
+      <div id="bgItems"></div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="gpuTitle">
+    <div class="head"><h2 id="gpuTitle">Graphics (GPU)</h2><span class="meta" id="gpuMeta"></span></div>
+    <div class="mini" id="gpuMini"></div>
+    <div class="grid2 inner">
+      <div>
+        <h3>Usage by GPU engine</h3>
+        <div class="legend" id="lgGpu"></div>
+        <div class="chart" id="cGpu"></div>
+      </div>
+      <div>
+        <h3>GPU memory in use</h3>
+        <div class="legend" id="lgGpuMem"></div>
+        <div class="chart" id="cGpuMem"></div>
+      </div>
+      <div>
+        <h3>GPU commands per second</h3>
+        <div class="legend" id="lgGpuCmd"></div>
+        <div class="chart" id="cGpuCmd"></div>
+      </div>
+      <div>
+        <h3>Apps using the GPU right now</h3>
+        <div id="pGpu"></div>
+      </div>
+    </div>
+    <div class="grid3 inner">
+      <div><h3>GPU details</h3><dl id="gpuInfo"></dl></div>
+      <div><h3>Video hardware</h3><div id="codecs"></div>
+        <div class="foot" style="margin-top:8px">✓ means the GPU does it, so it uses little CPU. – means it's done by the CPU (software).</div></div>
+      <div><h3>GPU memory &amp; objects</h3><dl id="gpuMem"></dl></div>
+    </div>
+    <div class="inner"><h3>Connected displays</h3><div id="displays"></div></div>
+    <div class="foot" style="margin-top:12px">Engine 0 does the 3D, compute and video-processing work. macOS doesn't say what engines 1–3 are for.
+      This GPU has no memory of its own: it borrows from the Mac's 16 GB. Its temperature and power are in the sensors section.</div>
+  </section>
+
+  <section class="card" data-key="ups">
+    <div class="head"><h2>Battery backup (UPS)</h2><span class="meta" id="upsName"></span></div>
+    <div class="grid3 inner" style="margin-top:4px">
+      <div>
+        <div class="tile"><div class="value num" id="upsPct">–</div><div class="note" id="upsState">&nbsp;</div></div>
+        <div class="meter" style="margin:10px 0 12px"><div id="upsBar"></div></div>
+        <div class="mini" id="upsMini"></div>
+      </div>
+      <div>
+        <h3>Load</h3><div class="legend" id="lgUpsLoad"></div><div class="chart" id="cUpsLoad" style="height:120px"></div>
+        <h3 style="margin-top:12px">Mains voltage</h3><div class="legend" id="lgUpsVolt"></div><div class="chart" id="cUpsVolt" style="height:120px"></div>
+      </div>
+      <div>
+        <h3>Details</h3><dl id="upsDetail"></dl>
+        <h3 style="margin-top:14px">When the power goes out</h3><dl id="upsInfo"></dl>
+      </div>
+    </div>
+  </section>
+
+  <section class="grid3">
+    <div class="card">
+      <div class="head"><h2>Security</h2></div>
+      <dl id="security"></dl>
+    </div>
+    <div class="card">
+      <div class="head"><h2>What's keeping the Mac awake</h2></div>
+      <div id="awake"></div>
+    </div>
+  </section>
+
+  <section class="card" data-key="seccheck">
+    <div class="head"><h2>Security check</h2><span class="meta"><span id="secMeta">First check runs about 30 seconds after the dashboard starts.</span> <button class="btn" id="secCheck">Check now</button></span></div>
+    <div id="secSummary" style="font-size:15px;margin:2px 0 10px"></div>
+    <div id="secFindings"></div>
+    <div class="grid3 inner">
+      <div>
+        <h3>Malware protection (Apple XProtect)</h3><dl id="secXp"></dl>
+        <h3 style="margin-top:14px">Failed remote logins (24 hours)</h3><div id="secLogins"></div>
+        <h3 style="margin-top:14px">Programs running without a signature</h3><div id="secUnsigned"></div>
+      </div>
+      <div>
+        <h3>Startup items</h3><div class="foot" id="secItemsNote" style="margin-bottom:4px"></div><div id="secItems" class="scroll" style="max-height:380px"></div>
+      </div>
+      <div>
+        <h3>Open to your network</h3><div id="secPorts"></div>
+        <h3 style="margin-top:14px">Browser extensions</h3><div id="secExts" class="scroll" style="max-height:260px"></div>
+        <h3 style="margin-top:14px">System changes</h3><dl id="secCfg"></dl>
+      </div>
+    </div>
+    <div class="foot" style="margin-top:10px">This watches for signs of trouble using what macOS already records. It isn't a full antivirus scan: Apple's built-in XProtect does the actual malware removal.</div>
+  </section>
+
+  <section class="grid2">
+    <div class="card">
+      <div class="head"><h2>Network latency</h2><span class="meta">ping every 2 seconds</span></div>
+      <div class="legend" id="lgPing"></div>
+      <div class="chart" id="cPing"></div>
+      <dl id="netInfo" style="margin-top:12px"></dl>
+      <h3 style="margin-top:14px">Connection health</h3>
+      <dl id="netHealth"></dl>
+    </div>
+    <div class="card">
+      <div class="head"><h2>Storage</h2><span class="meta" id="ssdMeta"></span></div>
+      <dl id="ssdInfo"></dl>
+      <h3 style="margin-top:14px">SSD wear</h3>
+      <div class="meter" style="margin:4px 0 8px"><div id="ssdWearBar"></div></div>
+      <dl id="ssdWear"></dl>
+      <h3 style="margin-top:14px">Drives &amp; volumes</h3>
+      <div id="volumes"></div>
+    </div>
+  </section>
+
+  <section class="card" data-key="disk">
+    <div class="head"><h2>What's filling your disk</h2><span class="meta"><span id="diskMeta"></span> <button class="btn" id="diskScan">Scan now</button></span></div>
+    <div class="grid3 inner" style="margin-top:4px">
+      <div><h3>By category</h3><div id="diskCats"></div></div>
+      <div><h3>Biggest folders</h3><div id="diskFolders"></div></div>
+      <div><h3>Easy space to free up</h3><div id="diskClean"></div><h3 style="margin-top:14px">Biggest files</h3><div id="diskFiles"></div></div>
+    </div>
+    <div class="foot" style="margin-top:10px" id="diskFoot"></div>
+  </section>
+
+  <section class="grid2">
+    <div class="card">
+      <div class="head"><h2>Data usage</h2><span class="meta" id="useMeta"></span></div>
+      <div class="bigstats" id="useStats"></div>
+      <div class="legend" id="lgUse"></div>
+      <div class="chart" id="cUse"></div>
+      <h3 style="margin-top:14px">Top apps this month</h3>
+      <div id="useApps"></div>
+    </div>
+    <div class="card">
+      <div class="head"><h2>Devices on your network</h2><span class="meta"><span id="lanMeta"></span> <button class="btn" id="lanScan">Scan now</button></span></div>
+      <div id="lanDevices"></div>
+      <div class="foot" style="margin-top:8px">Phones and tablets often use a <b>private address</b> that changes now and then, so the same phone can show up as a new device.</div>
+    </div>
+  </section>
+
+  <section class="grid3">
+    <div class="card">
+      <div class="head"><h2>Time Machine backups</h2><span class="meta" id="tmMeta"></span></div>
+      <dl id="tmInfo"></dl>
+    </div>
+    <div class="card">
+      <div class="head"><h2>Remote access</h2><span class="meta" id="raMeta"></span></div>
+      <h3>Ways in</h3>
+      <div id="raServices"></div>
+      <div class="foot" id="rcSetup" hidden></div>
+      <h3 style="margin-top:14px">Connected right now</h3>
+      <div id="raSessions"></div>
+      <h3 style="margin-top:14px">Recent logins</h3>
+      <div id="raLogins"></div>
+    </div>
+    <div class="card">
+      <div class="head"><h2>Crashes &amp; problems</h2><span class="meta" id="crMeta">last 30 days</span></div>
+      <div id="crashes"></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="head"><h2>Connected devices</h2><span class="meta" id="devMeta"></span></div>
+    <div class="grid3 inner" style="margin-top:4px">
+      <div><h3>USB</h3><div id="usb"></div></div>
+      <div><h3>Thunderbolt</h3><div id="tb"></div><h3 style="margin-top:14px">Cameras &amp; printers</h3><div id="campr"></div></div>
+      <div><h3>Audio</h3><div id="audio"></div><h3 style="margin-top:14px">Bluetooth</h3><dl id="bt"></dl></div>
+    </div>
+  </section>
+
+  <section class="grid3">
+    <div class="card"><div class="head"><h2>Top apps by CPU</h2></div><div id="pCpu"></div></div>
+    <div class="card"><div class="head"><h2>Top apps by memory</h2><span class="meta">incl. compressed</span></div><div id="pMem"></div></div>
+    <div class="card"><div class="head"><h2>Top apps by network</h2></div><div id="pNet"></div></div>
+    <div class="card"><div class="head"><h2>Top apps by energy</h2><span class="meta">Activity Monitor's energy impact</span></div><div id="pEnergy"></div></div>
+    <div class="card"><div class="head"><h2>Apps using more and more memory</h2><span class="meta" id="growMeta"></span></div><div id="pGrow"></div>
+      <div class="foot" style="margin-top:8px">Checked every minute over the last 6 hours. An app whose memory climbs steadily for over an hour may have a leak: quitting and reopening it frees that memory.</div></div>
+  </section>
+
+
+  <section class="card" id="settingsCard" hidden>
+    <div class="head"><h2>Settings</h2><span class="meta">only visible on this Mac</span></div>
+    <div class="grid3 inner" style="margin-top:4px">
+      <div>
+        <h3>View from other devices</h3>
+        <label class="sw"><input type="checkbox" id="setLan"> Allow devices on my home network</label>
+        <div id="lanInfo" class="foot" style="margin-top:8px"></div>
+      </div>
+      <div>
+        <h3>Notifications</h3>
+        <label class="sw"><input type="checkbox" id="setNotify"> Show a Mac notification when an alert starts or ends</label>
+        <div style="margin-top:8px"><button class="btn" id="testAlert">Send a test notification</button></div>
+      </div>
+      <div>
+        <h3>Also tell me when…</h3>
+        <label class="sw"><input type="checkbox" data-w="new_device"> A new device joins my network</label>
+        <label class="sw"><input type="checkbox" data-w="remote"> Someone connects to this Mac remotely</label>
+        <label class="sw"><input type="checkbox" data-w="crash"> An app crashes or the Mac runs out of memory</label>
+        <label class="sw"><input type="checkbox" data-w="leak"> An app looks like it's leaking memory</label>
+        <label class="sw"><input type="checkbox" data-w="security"> The security check finds something new</label>
+      </div>
+      <div>
+        <h3>Alert when…</h3>
+        <div class="thr" id="thresholds"></div>
+      </div>
+    </div>
+    <div class="foot" style="margin-top:12px" id="dataDir"></div>
+  </section>
+  <div class="foot">Live charts update every second and show the last 5 minutes; the History section keeps 30 days. Hover any chart for exact values.</div>
+</main>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+const WINDOW = 300; // seconds shown
+const $ = id => document.getElementById(id);
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+// ---------- formatting ----------
+const GB = 1024 ** 3;
+function fmtBytes(b, d = 1) {
+  if (b == null) return '–';
+  if (b >= GB) return (b / GB).toFixed(d) + ' GB';
+  if (b >= 1024 ** 2) return (b / 1024 ** 2).toFixed(0) + ' MB';
+  return (b / 1024).toFixed(0) + ' KB';
+}
+function fmtBits(Bps) {              // bytes/s -> bits/s, like speed tests
+  const b = (Bps || 0) * 8;
+  if (b >= 1e9) return (b / 1e9).toFixed(2) + ' Gbps';
+  if (b >= 1e6) return (b / 1e6).toFixed(b >= 1e8 ? 0 : 1) + ' Mbps';
+  if (b >= 1e3) return (b / 1e3).toFixed(0) + ' Kbps';
+  return b.toFixed(0) + ' bps';
+}
+function fmtRate(Bps) {
+  const v = Bps || 0;
+  if (v >= 1e9) return (v / 1e9).toFixed(2) + ' GB/s';
+  if (v >= 1e6) return (v / 1e6).toFixed(1) + ' MB/s';
+  if (v >= 1e3) return (v / 1e3).toFixed(0) + ' KB/s';
+  return v.toFixed(0) + ' B/s';
+}
+const pct = v => v == null ? '–' : Math.round(v) + '%';
+function split(str) { const m = String(str).match(/^([\d.,]+)\s*(.*)$/); return m ? `${m[1]}<small>${m[2]}</small>` : str; }
+function ago(s) {
+  if (s < 60) return Math.round(s) + 's ago';
+  if (s < 3600) return (s / 60).toFixed(s % 60 ? 1 : 0).replace('.0', '') + ' min ago';
+  if (s < 172800) return +(s / 3600).toFixed(1) + ' h ago';
+  return +(s / 86400).toFixed(1) + ' days ago';
+}
+function duration(s) {
+  const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60);
+  return d ? `${d}d ${h}h` : h ? `${h}h ${m}m` : `${m}m`;
+}
+function status(kind, label) {
+  const icon = { good: '✓', warning: '!', serious: '!', critical: '×' }[kind];
+  const textColor = kind === 'good' ? 'var(--good-text)' : 'var(--text-primary)';
+  return `<span class="status" style="color:${textColor}"><i style="background:var(--${kind})">${icon}</i>${label}</span>`;
+}
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+// ---------- charts (plain SVG, one y-axis each) ----------
+function niceMax(v, floor) {
+  v = Math.max(v, floor);
+  const p = 10 ** Math.floor(Math.log10(v)), n = v / p;
+  return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * p;
+}
+const charts = {};
+function chart(id, cfg) {
+  const el = $(id);
+  const c = charts[id] || (charts[id] = { el, hoverX: null, cfg });
+  c.cfg = cfg;
+  if (!c.svg) {
+    el.innerHTML = '<svg></svg><div class="tip"></div>';
+    c.svg = el.querySelector('svg'); c.tip = el.querySelector('.tip');
+    el.addEventListener('mousemove', e => { c.hoverX = e.clientX - el.getBoundingClientRect().left; drawTip(c); });
+    el.addEventListener('mouseleave', () => { c.hoverX = null; drawTip(c); });
+  }
+  draw(c);
+  drawTip(c);
+}
+function draw(c) {
+  const { t, series, stacked, max: fixedMax, floor = 1, fmt } = c.cfg;
+  const W = c.el.clientWidth, H = c.el.clientHeight;
+  const m = { l: 56, r: 6, t: 6, b: 20 }, iw = W - m.l - m.r, ih = H - m.t - m.b;
+  const WIN = c.cfg.window || WINDOW;
+  const tNow = c.cfg.end || (t.length ? t[t.length - 1] : 0);
+  const x = ti => m.l + iw * (1 - (tNow - ti) / WIN);
+  // stacked totals
+  const tops = series.map(() => []);
+  for (let i = 0; i < t.length; i++) {
+    let acc = 0;
+    series.forEach((s, k) => { const v = s.values[i]; acc = stacked ? acc + (v || 0) : v; tops[k][i] = v == null ? null : acc; });
+  }
+  const dataMax = Math.max(0, ...tops.flat().filter(v => v != null));
+  const ymax = fixedMax || niceMax(dataMax * 1.1, floor);
+  const y = v => m.t + ih * (1 - v / ymax);
+  c.geom = { x, y, m, iw, ih, tNow, tops, ymax, WIN };
+  const clip = 'clip-' + c.el.id;
+  let s = `<defs><clipPath id="${clip}"><rect x="${m.l}" y="0" width="${Math.max(iw, 0)}" height="${H}" /></clipPath></defs>`;
+  // recessive grid + labels
+  [0, 0.5, 1].forEach(f => {
+    const yy = y(ymax * f);
+    s += `<line x1="${m.l}" x2="${W - m.r}" y1="${yy}" y2="${yy}" stroke="${f ? 'var(--grid)' : 'var(--axis)'}" />`;
+    s += `<text x="${m.l - 8}" y="${yy + 4}" text-anchor="end">${fmt(ymax * f)}</text>`;
+  });
+  s += `<text x="${m.l}" y="${H - 4}">${ago(WIN)}</text>`;
+  s += `<text x="${m.l + iw / 2}" y="${H - 4}" text-anchor="middle">${ago(WIN / 2)}</text>`;
+  s += `<text x="${W - m.r}" y="${H - 4}" text-anchor="end">now</text>`;
+  const path = arr => {
+    let d = '', on = false;
+    arr.forEach((v, i) => { if (v == null) { on = false; return; } d += (on ? 'L' : 'M') + x(t[i]).toFixed(1) + ',' + y(v).toFixed(1); on = true; });
+    return d;
+  };
+  s += `<g clip-path="url(#${clip})">`;
+  if (stacked) {
+    for (let k = series.length - 1; k >= 0; k--) {
+      const top = tops[k], base = k ? tops[k - 1] : t.map(() => 0);
+      if (!t.length) break;
+      let d = path(top);
+      for (let i = t.length - 1; i >= 0; i--) d += 'L' + x(t[i]).toFixed(1) + ',' + y(base[i] || 0).toFixed(1);
+      // 2px surface gap between stacked segments
+      s += `<path d="${d}Z" fill="${series[k].color}" stroke="var(--surface-1)" stroke-width="1.5" stroke-linejoin="round" />`;
+    }
+  } else {
+    series.forEach((se, k) => {
+      s += `<path d="${path(tops[k])}" fill="none" stroke="${se.color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />`;
+    });
+  }
+  s += '</g><g class="hover"></g>';
+  c.svg.innerHTML = s;
+}
+function drawTip(c) {
+  const g = c.svg.querySelector('.hover'), { t, series, fmt, stacked } = c.cfg, G = c.geom;
+  if (!g) return;
+  if (c.hoverX == null || !t.length || c.hoverX < G.m.l) { g.innerHTML = ''; c.tip.style.display = 'none'; return; }
+  const tAt = G.tNow - (1 - (c.hoverX - G.m.l) / G.iw) * G.WIN;
+  let i = 0, best = Infinity;
+  t.forEach((ti, j) => { const d = Math.abs(ti - tAt); if (d < best) { best = d; i = j; } });
+  const xx = G.x(t[i]);
+  let s = `<line x1="${xx}" x2="${xx}" y1="${G.m.t}" y2="${G.m.t + G.ih}" stroke="var(--text-secondary)" stroke-width="1" stroke-dasharray="3 3" />`;
+  series.forEach((se, k) => { const v = G.tops[k][i]; if (v != null) s += `<circle cx="${xx}" cy="${G.y(v)}" r="4.5" fill="${se.color}" stroke="var(--surface-1)" stroke-width="2" />`; });
+  g.innerHTML = s;
+  const rows = series.slice().reverse().map(se => {
+    const v = se.values[i];
+    return `<div class="r"><b style="background:${se.color}"></b><span>${esc(se.name)}</span><span>${v == null ? '–' : fmt(v)}</span></div>`;
+  }).join('');
+  const total = stacked && c.cfg.totalLabel ? `<div class="r" style="margin-top:2px"><span>${c.cfg.totalLabel}</span><span>${fmt(G.tops[series.length - 1][i])}</span></div>` : '';
+  const when = new Date(t[i] * 1000), long = G.WIN > 86400;
+  c.tip.innerHTML = `<div class="t">${long ? when.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }) + ' ' : ''}${when.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: long ? undefined : '2-digit' })}</div>${rows}${total}`;
+  c.tip.style.display = 'block';
+  const tw = c.tip.offsetWidth, left = xx + 14 + tw > c.el.clientWidth ? xx - 14 - tw : xx + 14;
+  c.tip.style.left = left + 'px'; c.tip.style.top = '4px';
+}
+function legend(id, items) {
+  $(id).innerHTML = items.map(i => `<span><b style="background:${i.color}"></b>${esc(i.name)} <em>${i.value}</em></span>`).join('');
+}
+
+// ---------- tables ----------
+function table(id, cols, rows, opts = {}) {
+  if (opts.hold && $(id).matches(':hover') && $(id).querySelector('table')) return;   // don't shift rows under the pointer
+  if (!rows || !rows.length) { $(id).innerHTML = `<div class="empty">${opts.empty || 'Collecting…'}</div>`; return; }
+  $(id).innerHTML = `<div class="tablewrap"><table><thead><tr>${cols.map(c => `<th class="${c.n ? 'n' : ''}">${c.h}</th>`).join('')}</tr></thead><tbody>` +
+    rows.map(r => `<tr>${cols.map((c, ci) => `<td class="${c.cls || (c.n ? 'n' : ci ? 'txt' : 'name')}" ${c.n || c.html ? '' : `title="${esc(c.f(r))}"`}>${c.n || c.html ? c.f(r) : esc(c.f(r))}</td>`).join('')}</tr>`).join('') +
+    '</tbody></table></div>';
+}
+
+// ---------- render ----------
+let infoDone = false;
+function render(d) {
+  const n = d.now, h = d.hist, st = d.static;
+  const S = [css('--series-1'), css('--series-2'), css('--series-3'), css('--series-4')];
+
+  // header + system info
+  if (st.host) {
+    $('host').textContent = st.host;
+    $('subtitle').textContent = `${st.model || ''} · ${st.os || ''}`;
+    document.title = `${st.host} – System Dashboard`;
+  }
+  if (!infoDone && st.cpu && st.model) {
+    infoDone = true;
+    const rows = [
+      ['Model', `${st.model} (${st.model_id})`],
+      ['Processor', st.cpu.replace(/\(R\)|\(TM\)/g, '').replace(/\s+/g, ' ')],
+      ['Cores', `${st.cores} cores, ${st.threads} threads`],
+      ['Memory', fmtBytes(st.ram, 0)],
+      ['Graphics', st.gpu],
+      ['Displays', (st.displays || []).map(x => `${x.name} (${x.res.replace(' x ', '×')})`).join('<br>')],
+      ['Storage', fmtBytes(st.disk_total, 0) + ' internal SSD'],
+      ['Network', `${st.iface_name || ''} · ${st.link || ''}`],
+      ['Local IP', st.ip || '–'],
+      ['macOS', `${st.os} · ${st.kernel}`],
+    ];
+    $('info').innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${k === 'Displays' ? v : esc(v || '–')}</dd>`).join('');
+  }
+
+  if (!h.t.length) return;
+  const cpu = (n.cpu_user || 0) + (n.cpu_sys || 0);
+  const mem = n.mem || {};
+  const net = n.net || { down: 0, up: 0 };
+
+  // tiles
+  $('tCpu').innerHTML = split(pct(cpu));
+  $('tCpuN').textContent = `Load ${(n.load || []).map(v => v.toFixed(2)).join(' · ')}`;
+  $('tMem').innerHTML = split(fmtBytes(mem.used));
+  const fp = mem.free_pct;
+  $('tMemN').innerHTML = fp == null ? `of ${fmtBytes(mem.total, 0)}` :
+    status(fp >= 40 ? 'good' : fp >= 20 ? 'warning' : 'critical', fp >= 40 ? 'Normal pressure' : fp >= 20 ? 'Elevated pressure' : 'High pressure') + ` · of ${fmtBytes(mem.total, 0)}`;
+  $('tGpu').innerHTML = split(pct(n.gpu));
+  $('tGpuN').textContent = st.gpu || '';
+  $('tDown').innerHTML = split(fmtBits(net.down));
+  $('tDownN').textContent = fmtRate(net.down);
+  $('tUp').innerHTML = split(fmtBits(net.up));
+  $('tUpN').textContent = fmtRate(net.up);
+  if (n.disk_free != null) {
+    $('tDisk').innerHTML = split(fmtBytes(n.disk_free, 0));
+    $('tDiskN').textContent = `of ${fmtBytes(n.disk_total, 0)} · ${Math.round(100 * n.disk_used / n.disk_total)}% used`;
+  }
+  if (n.speed_limit != null) {
+    $('tTherm').innerHTML = n.speed_limit >= 100 ? status('good', 'Normal') : status('warning', 'Throttled');
+    $('tThermN').textContent = n.speed_limit >= 100 ? 'CPU running at full speed' : `CPU limited to ${n.speed_limit}% speed`;
+  }
+  if (st.boot) {
+    $('tUptime').innerHTML = duration(n.time - st.boot).replace(/(\d+)([dhm])/g, '$1<small>$2</small>');
+    $('tUptimeN').textContent = 'since ' + new Date(st.boot * 1000).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  }
+
+  // CPU
+  $('cpuMeta').textContent = `${n.procs || '–'} processes · ${n.threads || '–'} threads`;
+  legend('lgCpu', [{ name: 'User', color: S[0], value: pct(n.cpu_user) }, { name: 'System', color: S[1], value: pct(n.cpu_sys) }]);
+  chart('cCpu', { t: h.t, stacked: true, max: 100, fmt: v => Math.round(v) + '%', totalLabel: 'Total',
+    series: [{ name: 'User', color: S[0], values: h.cpu_user }, { name: 'System', color: S[1], values: h.cpu_sys }] });
+  $('cores').innerHTML = (n.per_core || []).map((v, i) =>
+    `<div class="core"><span>Core ${i + 1}</span><div class="bar"><div style="width:${Math.min(v, 100)}%"></div></div><span class="pct">${Math.round(v)}%</span></div>`).join('');
+
+  // Memory
+  $('memMeta').textContent = `${fmtBytes(mem.used)} used of ${fmtBytes(mem.total, 0)}`;
+  legend('lgMem', [
+    { name: 'Apps', color: S[0], value: fmtBytes(mem.app) },
+    { name: 'Wired (macOS)', color: S[1], value: fmtBytes(mem.wired) },
+    { name: 'Compressed', color: S[2], value: fmtBytes(mem.compressed) },
+    { name: 'File cache', color: S[3], value: fmtBytes(mem.cache) },
+  ]);
+  chart('cMem', { t: h.t, stacked: true, max: mem.total || 16 * GB, fmt: v => (v / GB).toFixed(0) + ' GB', totalLabel: 'In use + cache',
+    series: [
+      { name: 'Apps', color: S[0], values: h.mem_app }, { name: 'Wired (macOS)', color: S[1], values: h.mem_wired },
+      { name: 'Compressed', color: S[2], values: h.mem_comp }, { name: 'File cache', color: S[3], values: h.mem_cache }] });
+  const ratio = mem.compressed ? (mem.compressed_raw / mem.compressed).toFixed(1) : '–';
+  $('memFoot').textContent = `Compressed: ${fmtBytes(mem.compressed_raw)} squeezed into ${fmtBytes(mem.compressed)} (${ratio}×) · Swap: ${fmtBytes(mem.swap_used)} of ${fmtBytes(mem.swap_total, 0)} · File cache is released when apps need it.`;
+
+  // Network (one unit, one axis)
+  $('netMeta').textContent = `${st.iface_name || ''}${st.link ? ' · ' + st.link : ''}`;
+  legend('lgNet', [{ name: 'Download', color: S[0], value: fmtBits(net.down) }, { name: 'Upload', color: S[1], value: fmtBits(net.up) }]);
+  chart('cNet', { t: h.t, fmt: v => fmtBits(v).replace(/\.0+ /, ' '), floor: 125000,
+    series: [{ name: 'Download', color: S[0], values: h.net_down }, { name: 'Upload', color: S[1], values: h.net_up }] });
+
+  // Disk
+  legend('lgDisk', [{ name: 'Read', color: S[0], value: fmtRate(n.disk_read) }, { name: 'Write', color: S[1], value: fmtRate(n.disk_write) }]);
+  chart('cDisk', { t: h.t, fmt: v => fmtRate(v).replace(/\.0 /, ' '), floor: 1e6,
+    series: [{ name: 'Read', color: S[0], values: h.disk_read }, { name: 'Write', color: S[1], values: h.disk_write }] });
+
+  renderGpu(n, h, st, S);
+  renderExtra(d.extra || {}, h, S);
+  renderFeatures(d, h, S);
+  renderMore(d, S);
+  renderSecurity(d.features || {});
+
+  // Process tables
+  const local = (d.features || {}).is_local, qc = local ? [{ h: '', n: 1, f: quitCell }] : [];
+  table('pCpu', [{ h: 'App', f: r => r.name }, { h: 'CPU', n: 1, f: r => r.cpu.toFixed(1) + '%' }, { h: 'Threads', n: 1, f: r => r.threads }, ...qc], n.top_cpu, { hold: local });
+  table('pMem', [{ h: 'App', f: r => r.name }, { h: 'Memory', n: 1, f: r => fmtBytes(r.mem) }, { h: 'Compressed', n: 1, f: r => fmtBytes(r.cmprs) }, ...qc], n.top_mem, { hold: local });
+  table('pNet', [{ h: 'App', f: r => r.name }, { h: 'Down', n: 1, f: r => fmtBits(r.down) }, { h: 'Up', n: 1, f: r => fmtBits(r.up) }],
+    n.top_net && n.top_net.length ? n.top_net : (n.net ? [{ name: 'No network activity', down: 0, up: 0 }] : null));
+}
+
+function renderGpu(n, h, st, S) {
+  const g = n.gpu_detail || {}, gi = st.gpu_info || {}, e = g.engines || [];
+  $('gpuMeta').textContent = [gi.model, gi.metal, gi.vram_mb ? `up to ${gi.vram_mb} MB shared memory` : ''].filter(Boolean).join(' · ');
+  const num = v => v == null ? '–' : Math.round(v).toLocaleString();
+  const mini = [
+    ['Overall usage', pct(g.util)],
+    ['Usage at current clock', pct(g.util_pstate)],
+    ['Engine 0 (3D & compute)', pct(e[0])],
+    ['GPU memory in use', fmtBytes(g.mem_in_use)],
+    ['Commands / second', num(g.cmds_per_s)],
+    ['Apps connected', num(g.clients)],
+    ['Last app to use it', g.last_name || '–'],
+    ['GPU resets since boot', g.recoveries == null ? '–' : g.recoveries === 0 ? status('good', 'None') : status('warning', String(g.recoveries))],
+  ];
+  $('gpuMini').innerHTML = mini.map(([k, v]) => `<div><span>${k}</span><strong title="${esc(String(v).replace(/<[^>]+>/g, ''))}">${k === 'Last app to use it' ? esc(v) : v}</strong></div>`).join('');
+
+  const names = ['Engine 0 (3D & compute)', 'Engine 1', 'Engine 2', 'Engine 3'];
+  legend('lgGpu', names.map((nm, i) => ({ name: nm, color: S[i], value: pct(e[i]) })));
+  chart('cGpu', { t: h.t, max: 100, fmt: v => Math.round(v) + '%',
+    series: names.map((nm, i) => ({ name: nm, color: S[i], values: h['gpu_e' + i] })) });
+
+  $('lgGpuMem').innerHTML = `<span>Now <em>${fmtBytes(g.mem_in_use)}</em></span><span>Most allowed <em>${gi.vram_mb ? gi.vram_mb + ' MB' : '–'}</em></span>`;
+  chart('cGpuMem', { t: h.t, floor: 256 * 1024 ** 2, fmt: v => fmtBytes(v, 1).replace('.0 ', ' '),
+    series: [{ name: 'GPU memory', color: S[0], values: h.gpu_mem }] });
+
+  $('lgGpuCmd').innerHTML = `<span>Now <em>${num(g.cmds_per_s)}</em></span><span>Total since boot <em>${num(g.submissions)}</em></span>`;
+  chart('cGpuCmd', { t: h.t, floor: 100, fmt: v => num(v),
+    series: [{ name: 'Commands/s', color: S[0], values: h.gpu_cmds }] });
+
+  table('pGpu', [{ h: 'App', f: r => r.name }, { h: 'API', n: 1, f: r => r.api || '–' }, { h: 'GPU', n: 1, f: r => r.pct.toFixed(1) + '%' }],
+    n.top_gpu && n.top_gpu.length ? n.top_gpu : (n.gpu_detail ? [{ name: 'Nothing is using the GPU', api: '', pct: 0 }] : null));
+
+  const dl = (id, rows) => $(id).innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v == null || v === '' ? '–' : v)}</dd>`).join('');
+  dl('gpuInfo', [
+    ['Model', gi.model], ['Maker', gi.vendor], ['Type', gi.bus === 'builtin' ? 'Built into the CPU (integrated)' : gi.bus],
+    ['Device ID', gi.device_id], ['Graphics API', gi.metal], ['Memory', gi.vram_mb ? `Shared with the Mac, up to ${gi.vram_mb} MB` : gi.vram],
+    ['Driver', gi.driver],
+  ]);
+  dl('gpuMem', [
+    ['In use by GPU', fmtBytes(g.mem_in_use)],
+    ['Mapped for GPU', g.gart_size ? `${fmtBytes(g.gart_used)} of ${fmtBytes(g.gart_size)} addressable` : '–'],
+    ['Kept for reuse', fmtBytes(g.reusable_bytes)],
+    ['Textures', num(g.textures)], ['Surfaces', num(g.surfaces)],
+    ['Contexts', `${num(g.ctx_2d)} 2D · ${num(g.ctx_gl)} OpenGL · ${num(g.ctx_cl)} OpenCL · ${num(g.ctx_video)} video`],
+  ]);
+  if (st.codecs && !$('codecs').dataset.done) {
+    $('codecs').dataset.done = 1;
+    table('codecs', [{ h: 'Format', f: r => r.name }, { h: 'Decode', n: 1, f: r => r.decode ? '<span class="yes">✓ GPU</span>' : '<span class="no">– CPU</span>' },
+      { h: 'Encode', n: 1, f: r => r.encode ? '<span class="yes">✓ GPU</span>' : '<span class="no">– CPU</span>' }], st.codecs);
+  }
+  if (st.displays && !$('displays').dataset.done) {
+    $('displays').dataset.done = 1;
+    table('displays', [
+      { h: 'Display', f: r => r.name + (r.main ? ' (main)' : '') },
+      { h: 'Resolution', n: 1, f: r => (r.res || '').replace(' x ', '×') },
+      { h: 'Refresh', n: 1, f: r => (r.refresh || '–').replace('.00', ' ') },
+      { h: 'Color', n: 1, f: r => r.depth || '–' },
+      { h: 'Link', n: 1, f: r => r.link || r.connection || '–' },
+      { h: 'Link errors', n: 1, f: r => r.lane_errors == null ? '–' : r.lane_errors },
+      { h: 'Made', n: 1, f: r => r.year || '–' },
+    ], st.displays);
+  }
+}
+
+function renderExtra(x, h, S) {
+  const L = x.live || {}, dl = (id, rows) => $(id).innerHTML = rows.filter(Boolean).map(([k, v, raw]) =>
+    `<dt>${k}</dt><dd>${raw ? v : esc(v == null || v === '' ? '–' : v)}</dd>`).join('');
+  const yes = (ok, good, bad, sev = 'warning') => ok ? status('good', good) : status(sev, bad);
+  const mins = m => m === 0 ? 'Never' : m === 1 ? '1 minute' : m >= 60 && m % 60 === 0 ? `${m / 60} hour${m > 60 ? 's' : ''}` : `${m} minutes`;
+
+  // UPS
+  const u = L.ups || {};
+  if (u.percent != null) {
+    $('upsName').textContent = u.name || '';
+    $('upsPct').innerHTML = `${u.percent}<small>%</small>`;
+    const onBattery = (u.source || '').toLowerCase().includes('ups') || (u.state || '').toLowerCase().includes('discharg');
+    $('upsState').innerHTML = onBattery ? status('critical', 'Running on battery') : status('good', 'Plugged in') + ` · ${esc(u.detail || u.state || '')}`;
+    $('upsBar').style.width = u.percent + '%';
+  } else if (x.live) { $('upsPct').textContent = 'None'; $('upsState').textContent = 'No battery backup detected'; }
+
+
+  // Security
+  const sc = x.security;
+  if (sc) dl('security', [
+    ['System Integrity Protection', yes(sc.sip, 'On', 'Off', 'critical'), 1],
+    ['FileVault disk encryption', yes(sc.filevault, 'On', 'Off – disk not encrypted'), 1],
+    ['Gatekeeper (app checks)', yes(sc.gatekeeper, 'On', 'Off', 'critical'), 1],
+    ['Firewall', yes(sc.firewall, 'On', 'Off'), 1],
+    ['Stealth mode', sc.stealth ? status('good', 'On') : 'Off', 1],
+    x.t2 && x.t2.model && ['Security chip', `${x.t2.model} (${x.t2.build})`],
+  ]);
+
+  // Sleep blockers
+  if (L.awake) table('awake', [{ h: 'App', f: r => r.app }, { h: 'Effect', f: r => r.what }, { h: 'For', n: 1, f: r => r.for.replace(/^00:/, '').replace(/^0/, '') }],
+    L.awake.length ? L.awake : [{ app: 'Nothing', what: 'The Mac can sleep normally', for: '' }]);
+  $('awake').querySelectorAll('tbody tr').forEach((tr, i) => { const r = L.awake[i]; if (r) tr.title = r.reason; });
+
+  // Latency
+  const fmtMs = v => v == null ? '–' : (v < 10 ? v.toFixed(1) : Math.round(v)) + ' ms';
+  legend('lgPing', [{ name: `Router (${L.gateway || '–'})`, color: S[0], value: fmtMs(L.ping_router) }, { name: 'Internet (1.1.1.1)', color: S[1], value: fmtMs(L.ping_internet) }]);
+  chart('cPing', { t: h.t, floor: 10, fmt: v => Math.round(v) + ' ms',
+    series: [{ name: 'Router', color: S[0], values: h.ping_router }, { name: 'Internet', color: S[1], values: h.ping_internet }] });
+  const nx = x.net || {};
+  dl('netInfo', [
+    ['Router', L.gateway], ['DNS servers', (nx.dns || []).join(', ')],
+    ['VPN', x.net ? (nx.vpn.length ? status('good', 'Connected') + ' ' + esc(nx.vpn.map(v => `${v.iface} ${v.ip}`).join(', ')) : 'Not connected') : '–', 1],
+    ['Open connections', L.tcp_conns], ['Listening ports', L.tcp_listen],
+    ['Open files', L.open_files != null ? `${L.open_files.toLocaleString()} of ${L.max_files.toLocaleString()} allowed` : '–'],
+  ]);
+
+  // Storage
+  const ssd = (x.ssd || [])[0];
+  if (ssd) {
+    $('ssdMeta').textContent = `${ssd.model} · ${fmtBytes(ssd.size, 0)}`;
+    dl('ssdInfo', [
+      ['Health (SMART)', ssd.smart === 'Verified' ? status('good', 'Verified – no problems reported') : status('critical', ssd.smart || 'Unknown'), 1],
+      ['TRIM', ssd.trim === 'Yes' ? 'On (keeps the SSD fast)' : 'Off'],
+      ['Connection', ssd.link], ['Firmware', ssd.firmware],
+    ]);
+  }
+  if (x.volumes) table('volumes', [
+    { h: 'Volume', f: r => r.name + (r.internal ? '' : ' (external)') },
+    { h: 'Format', n: 1, f: r => r.fs || '–' },
+    { h: 'Used', n: 1, f: r => r.size ? `<span class="meter"><div style="width:${Math.round(100 * (r.size - r.free) / r.size)}%"></div></span>${Math.round(100 * (r.size - r.free) / r.size)}%` : '–' },
+    { h: 'Free', n: 1, f: r => fmtBytes(r.free, 0) + ' of ' + fmtBytes(r.size, 0) },
+  ], x.volumes.filter(v => v.mount !== '/'));
+
+  // Devices
+  if (x.usb) {
+    const usb = x.usb.filter(d => d.name && !/^USB\d?\.?\d* ?Hub$|^USB2?.?0? Hub$/i.test(d.name));
+    table('usb', [{ h: 'Device', f: r => r.name }, { h: 'Speed', n: 1, f: r => r.speed || '–' }, { h: 'Power', n: 1, f: r => r.power ? r.power + ' mA' : '–' }], usb);
+    $('usb').querySelectorAll('tbody tr').forEach((tr, i) => tr.title = usb[i].maker || '');
+    const tbConn = (x.tb_ports || []).filter(p => p.connected).length;
+    $('devMeta').textContent = `${usb.length} USB · ${(x.tb_devices || []).length} Thunderbolt · ${(x.audio || []).length} audio · ${(x.cameras || []).length} camera`;
+    table('tb', [{ h: 'Device', f: r => r.name }, { h: 'Type', n: 1, f: r => 'Thunderbolt ' + r.mode }, { h: 'Maker', n: 1, f: r => esc(r.vendor || '–').replace(', Inc.', '') }],
+      (x.tb_devices || []).length ? x.tb_devices : [{ name: 'None', mode: '', vendor: '' }]);
+    $('tb').insertAdjacentHTML('beforeend', `<div class="foot" style="margin-top:6px">Ports in use: ${tbConn} of ${(x.tb_ports || []).length} · ${(x.tb_ports || []).map(p => p.connected ? p.speed : null).filter(Boolean).join(', ')}</div>`);
+    table('campr', [{ h: 'Device', f: r => r.name }, { h: '', n: 1, f: r => r.note }],
+      [...(x.cameras || []).map(c => ({ name: c, note: 'Camera' })), ...(x.printers || []).map(p => ({ name: p.name, note: 'Printer' + (p.default ? ' · default' : '') + (p.shared ? ' · shared' : '') }))]);
+    table('audio', [{ h: 'Device', f: r => r.name }, { h: 'Type', n: 1, f: r => r.dir + (r.default ? ' · <b>default</b>' : '') }, { h: 'Via', n: 1, f: r => r.via }], x.audio);
+    const bt = x.bluetooth || {}, uniq = [...new Set((bt.paired || []).filter(n => n !== 'Bluetooth Device'))];
+    const unnamed = (bt.paired || []).filter(n => n === 'Bluetooth Device').length;
+    dl('bt', [
+      ['Status', bt.state === 'on' ? status('good', 'On') : (bt.state || '–'), 1],
+      ['Connected now', bt.connected && bt.connected.length ? bt.connected.join(', ') : 'Nothing'],
+      ['Paired before', uniq.join(', ') + (unnamed ? `${uniq.length ? ', ' : ''}${unnamed} unnamed` : '')],
+      ['Chip', `${(bt.chip || '').replace('BCM_', 'Broadcom ')} · firmware ${bt.firmware || '–'}`],
+    ]);
+  }
+
+  // CPU extras + restarts under "This Mac"
+  if (x.cpu) dl('info2', [
+    ['CPU speed', `${(x.cpu.base_mhz / 1000).toFixed(1)} GHz, up to ${x.cpu.turbo_mhz ? (x.cpu.turbo_mhz / 1000).toFixed(1) : '–'} GHz turbo`],
+    ['CPU cache', `${x.cpu.l2_kb} KB L2 per core · ${x.cpu.l3_mb} MB L3 shared`],
+    ['CPU features', x.cpu.features.join(', ')],
+    ['Last restarts', (x.reboots || []).map(r => r.replace(/\s+/g, ' ')).join(' · ')],
+  ]);
+}
+
+// ---------- features: alerts, sensors, history, speed tests, software, settings ----------
+const fmtWhen = t => { const d = new Date(t * 1000), today = new Date().toDateString() === d.toDateString();
+  return (today ? '' : d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ' ') + d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); };
+const deg = v => v == null ? '–' : Math.round(v) + '°C';
+const watts = v => v == null ? '–' : (v < 10 ? v.toFixed(1) : Math.round(v)) + ' W';
+const dlr = (id, rows) => $(id).innerHTML = rows.filter(Boolean).map(([k, v, raw]) =>
+  `<dt>${k}</dt><dd>${raw ? v : esc(v == null || v === '' ? '–' : v)}</dd>`).join('');
+let settingsDone = false;
+
+function renderFeatures(d, h, S) {
+  const f = d.features || {}, sn = f.sensors || {}, fan = (sn.fans || [])[0] || {}, pw = sn.power || {};
+  const tempLevel = v => v == null ? '' : v >= 95 ? status('critical', deg(v)) : v >= 85 ? status('warning', deg(v)) : deg(v);
+
+  // active alerts banner
+  $('alertBar').className = 'alertbar';
+  $('alertBar').innerHTML = (f.alerts_active || []).map(a => `<div class="${a.level}">${status(a.level === 'critical' ? 'critical' : 'warning', '')}${esc(a.message)}<span class="foot" style="margin-left:auto">since ${fmtWhen(a.t)}</span></div>`).join('');
+
+  // sensors
+  if (sn.error) { $('sensMini').innerHTML = `<div><span>Sensors</span><strong>${esc(sn.error)}</strong></div>`; }
+  else if (sn.cpu != null) {
+    const ck = f.clocks || {};
+    const mini = [
+      ['CPU temperature', tempLevel(sn.cpu)], ['Hottest core', deg(sn.cpu_hottest_core)], ['GPU temperature', deg(sn.gpu)],
+      ['SSD temperature', deg(sn.ssd)], ['Memory temperature', deg(sn.memory)],
+      ['Fan', fan.rpm != null ? `${Math.round(fan.rpm).toLocaleString()} rpm` : '–'],
+      ['Fan range', fan.max ? `${Math.round(fan.min)}–${Math.round(fan.max)} rpm · ${Math.round(100 * (fan.rpm - fan.min) / (fan.max - fan.min || 1))}%` : '–'],
+      ['Whole Mac power', watts(pw.system)], ['CPU power', watts(pw.cpu_package)], ['GPU power', watts(pw.gpu)],
+      ['CPU clock now', ck.setup ? (ck.cpu_avg_mhz ? (ck.cpu_avg_mhz / 1000).toFixed(2) + ' GHz' : '–') : 'Setup needed'],
+      ['GPU clock now', ck.setup ? (ck.gpu_mhz != null ? ck.gpu_mhz + ' MHz' : '–') : 'Setup needed'],
+    ];
+    $('sensMini').innerHTML = mini.map(([k, v]) => `<div><span>${k}</span><strong>${v}</strong></div>`).join('');
+    legend('lgTemp', [{ name: 'CPU', color: S[0], value: deg(sn.cpu) }, { name: 'GPU', color: S[1], value: deg(sn.gpu) }, { name: 'SSD', color: S[2], value: deg(sn.ssd) }]);
+    chart('cTemp', { t: h.t, floor: 100, max: 110, fmt: v => Math.round(v) + '°', series: [
+      { name: 'CPU', color: S[0], values: h.cpu_temp }, { name: 'GPU', color: S[1], values: h.gpu_temp }, { name: 'SSD', color: S[2], values: h.ssd_temp }] });
+    $('lgFan').innerHTML = `<span>Now <em>${fan.rpm != null ? Math.round(fan.rpm) + ' rpm' : '–'}</em></span><span>Max <em>${fan.max ? Math.round(fan.max) + ' rpm' : '–'}</em></span>`;
+    chart('cFan', { t: h.t, max: fan.max || 5000, fmt: v => Math.round(v).toLocaleString(), series: [{ name: 'Fan', color: S[0], values: h.fan }] });
+    legend('lgPow', [{ name: 'Whole Mac', color: S[0], value: watts(pw.system) }, { name: 'CPU', color: S[1], value: watts(pw.cpu_package) }]);
+    chart('cPow', { t: h.t, floor: 20, fmt: v => Math.round(v) + ' W', series: [
+      { name: 'Whole Mac', color: S[0], values: h.power_sys }, { name: 'CPU', color: S[1], values: h.power_cpu }] });
+    renderFan(f, fan, sn);
+    table('sensors', [{ h: 'Sensor', f: r => r.name }, { h: 'Temp', n: 1, f: r => tempLevel(r.c) || '–' }], sn.temps);
+    if (ck.setup === false) {
+      $('clocks').innerHTML = `<div class="foot">macOS only shares live clock speeds with administrator access. To turn it on, paste this into Terminal once and type your Mac password when asked:</div>
+        <code>${esc(ck.command)}</code><div class="foot">It lets the dashboard run Apple's <b>powermetrics</b> tool, and nothing else. Clock speeds appear here within a minute. To undo it: <b>sudo rm /etc/sudoers.d/sysdash-powermetrics</b></div>`;
+    } else if (ck.setup) {
+      table('clocks', [{ h: 'Core', f: r => r.n }, { h: 'Clock', n: 1, f: r => (r.mhz / 1000).toFixed(2) + ' GHz' }],
+        (ck.cpu_cores_mhz || []).map((mhz, i) => ({ n: `Core ${i + 1}`, mhz })).concat(ck.gpu_mhz != null ? [{ n: 'GPU', mhz: ck.gpu_mhz }] : []));
+    }
+  }
+
+  // SSD wear
+  const nv = f.nvme || {};
+  if (nv.percent_used != null) {
+    $('ssdWearBar').style.width = Math.max(nv.percent_used, 1) + '%';
+    dlr('ssdWear', [
+      ['Life used', `${nv.percent_used}% (about ${100 - nv.percent_used}% left)`],
+      ['Data written', nv.bytes_written >= 1e12 ? (nv.bytes_written / 1e12).toFixed(1) + ' TB' : fmtBytes(nv.bytes_written)],
+      ['Data read', nv.bytes_read >= 1e12 ? (nv.bytes_read / 1e12).toFixed(1) + ' TB' : fmtBytes(nv.bytes_read)],
+      ['Spare blocks', `${nv.available_spare}% (warning below ${nv.spare_threshold}%)`],
+      ['Errors', nv.media_errors === 0 && nv.critical_warning === 0 ? status('good', 'None') : status('critical', `${nv.media_errors} media errors, warning code ${nv.critical_warning}`), 1],
+      ['Powered on', `${nv.power_on_hours.toLocaleString()} hours · ${nv.power_cycles} power-ups`],
+      ['Unexpected power-offs', nv.unsafe_shutdowns],
+      ['SSD temperature', deg(nv.temperature_c)],
+    ]);
+  }
+
+  // network health
+  const nh = f.net_health || {};
+  dlr('netHealth', [
+    ['Link', nh.link], ['Packet loss (5 min)', nh.loss_pct != null ? (nh.loss_pct === 0 ? status('good', '0%') : status(nh.loss_pct > 2 ? 'critical' : 'warning', nh.loss_pct + '%')) : '–', 1],
+    ['Jitter', nh.jitter_ms != null ? nh.jitter_ms + ' ms' : '–'],
+    ['Internet ping avg / worst', nh.avg_ms != null ? `${nh.avg_ms} / ${nh.max_ms} ms` : '–'],
+    ['Adapter errors', nh.in_errors != null ? `${nh.in_errors} in · ${nh.out_errors} out · ${nh.collisions} collisions` : '–'],
+    ['Last 7 days', nh.events && nh.events.length ? nh.events.slice(0, 5).map(e => `${fmtWhen(e.t)}: ${e.message}`).join(' · ') : 'No outages or link drops'],
+  ]);
+
+  // energy
+  table('pEnergy', [{ h: 'App', f: r => r.name }, { h: 'Energy impact', n: 1, f: r => r.power.toFixed(1) }, ...(f.is_local ? [{ h: '', n: 1, f: quitCell }] : [])], d.now.top_energy, { hold: f.is_local });
+
+  // alerts list
+  const al = f.alerts || [];
+  $('alertMeta').textContent = (f.alerts_active || []).length ? `${f.alerts_active.length} active` : 'All clear';
+  if (al.length) table('alertList', [{ h: 'When', f: r => fmtWhen(r.t) }, { h: 'What happened', f: r => r.message }, { h: '', n: 1, f: r => r.cleared ? '<span class="no">resolved</span>' : status(r.level === 'critical' ? 'critical' : 'warning', 'active') }], al);
+  else $('alertList').innerHTML = '<div class="empty">No alerts yet. You\'ll get a notification if the power goes out, memory runs low, the disk fills up, the CPU overheats, the SSD reports errors or the internet drops.</div>';
+
+  // speed tests
+  const st = f.speedtest || {};
+  $('stBtn').disabled = !!st.running;
+  $('stBtn').textContent = st.running ? 'Testing…' : 'Run test';
+  if (st.running) $('stStatus').textContent = `Testing… ${Math.round(Date.now() / 1000 - st.started)}s`;
+  else if (st.error) $('stStatus').textContent = st.error;
+  else $('stStatus').textContent = 'Takes about 20 seconds and uses your full connection while it runs.';
+  table('stHist', [{ h: 'When', f: r => fmtWhen(r.t) }, { h: 'Down', n: 1, f: r => fmtBits(r.down / 8) }, { h: 'Up', n: 1, f: r => fmtBits(r.up / 8) }, { h: 'Ping', n: 1, f: r => r.idle_ms ? Math.round(r.idle_ms) + ' ms' : '–' }],
+    (f.speedtests || []).length ? f.speedtests : [{ t: Date.now() / 1000, down: 0, up: 0, idle_ms: 0 }]);
+  if (!(f.speedtests || []).length) $('stHist').innerHTML = '<div class="empty">No tests yet.</div>';
+
+  // software
+  const sw = f.software || {};
+  $('swMeta').textContent = sw.checked ? 'checked ' + fmtWhen(sw.checked) : 'checking…';
+  if (sw.checked) $('swList').innerHTML = !sw.ok ? '<div class="empty">Couldn\'t check for updates.</div>' : (sw.updates || []).length
+    ? '<table><tbody>' + sw.updates.map(u => `<tr><td class="name">${esc(u.title)} ${esc(u.version)}</td><td class="n">${esc(u.size)}${u.restart ? ' · needs restart' : ''}</td></tr>`).join('') + '</tbody></table><div class="foot" style="margin-top:6px">Install from System Settings → General → Software Update.</div>'
+    : status('good', 'macOS is up to date');
+  table('bgItems', [{ h: 'From', f: r => r.vendor }, { h: 'Runs', f: r => r.scope.replace('Starts when you log in', 'At your login').replace('Starts when anyone logs in', 'At any login').replace('Runs at startup (system helper)', 'At startup') }], f.bg_items);
+  $('bgItems').querySelectorAll('tbody tr').forEach((tr, i) => { const b = f.bg_items[i]; if (b) tr.title = b.label + (b.program ? ' → ' + b.program : ''); });
+
+  // settings (this Mac only)
+  const se = f.settings;
+  $('settingsCard').hidden = !se;
+  if (se && !settingsDone) {
+    settingsDone = true;
+    $('setLan').checked = se.lan; $('setNotify').checked = se.notify;
+    const labels = { mem_free_pct: 'Free memory below (%)', disk_free_pct: 'Disk space below (%)', cpu_temp: 'CPU hotter than (°C)', backup_days: 'No Time Machine backup for (days)', ups_low_pct: 'Battery backup below (%)', offline_checks: 'Internet down for (checks of 2 s)' };
+    $('thresholds').innerHTML = Object.entries(se.alerts).map(([k, v]) => `<span>${labels[k] || k}</span><input type="number" data-k="${k}" value="${v}">`).join('');
+    $('thresholds').querySelectorAll('input').forEach(inp => inp.addEventListener('change', () => post('/api/settings', { alerts: { [inp.dataset.k]: +inp.value } })));
+    $('dataDir').textContent = 'History, alerts and settings are stored in ' + se.data_dir;
+    document.querySelectorAll('[data-w]').forEach(cb => {
+      cb.checked = !!(se.watch || {})[cb.dataset.w];
+      cb.onchange = () => post('/api/settings', { watch: { [cb.dataset.w]: cb.checked } });
+    });
+  }
+  if (se) $('lanInfo').innerHTML = se.lan
+    ? (se.listening_on_network ? `Open one of these on your phone or another computer:<br>${se.urls.map(u => `<b>${esc(u)}</b>`).join('<br>')}<br>User name: anything · Password: <b class="pw" id="pw">••••••••</b> <a href="#" id="pwShow">show</a> · <a href="#" id="pwNew">change</a>` : 'Restarting to open it to your network…')
+    : 'Only this Mac can open the dashboard.';
+  const pwShow = $('pwShow'); if (pwShow) pwShow.onclick = e => { e.preventDefault(); $('pw').textContent = $('pw').textContent.startsWith('•') ? se.password : '••••••••'; };
+  const pwNew = $('pwNew'); if (pwNew) pwNew.onclick = e => { e.preventDefault(); if (confirm('Make a new password? Other devices will need the new one.')) post('/api/settings', { new_password: true }); };
+}
+
+// ---------- fan control ----------
+let fanMsg = '', fanMsgUntil = 0, fanRangeTouched = false;
+function renderFan(f, fan, sn) {
+  const fc = f.fan_control || {}, local = f.is_local, ready = local && fc.ready && fan.max;
+  const cv = fc.curve || {};
+  $('fanPresets').hidden = $('fanCustom').hidden = !ready;
+  $('fanCurve').hidden = !(ready && (cv.on || curveEditing));
+  if (ready && document.activeElement !== $('curveLow') && document.activeElement !== $('curveHigh') && !curveTouched) {
+    $('curveLow').value = cv.low || 70; $('curveHigh').value = cv.high || 90;
+  }
+  $('fanSetup').hidden = !(local && !fc.ready);
+  if (local && !fc.ready) {
+    $('fanSetup').innerHTML = `Changing the fan speed needs administrator access. To turn it on, paste this into Terminal once and type your Mac password when asked:
+      <code>${esc(fc.setup || '')}</code>It installs a small tool that can only set the fan speed (never below the fan's minimum or above its maximum), and lets the dashboard run it. The buttons appear here within 30 seconds. To undo it: <b>${esc(fc.undo || '')}</b>`;
+  }
+  const r = $('fanRange');
+  if (ready) {
+    r.min = Math.round(fan.min); r.max = Math.round(fan.max);
+    if (!fanRangeTouched) r.value = Math.round(fan.manual ? fan.target : fan.rpm);
+    $('fanVal').textContent = Number(r.value).toLocaleString() + ' rpm';
+    $('fanPresets').querySelectorAll('button').forEach(b => {
+      const want = b.dataset.p ? fan.min + b.dataset.p * (fan.max - fan.min) : null;
+      b.classList.toggle('on', b.dataset.m === 'curve' ? !!cv.on : b.dataset.m ? !fan.manual && !cv.on : !cv.on && fan.manual && Math.abs(fan.target - want) < 60);
+    });
+  }
+  let st = cv.on && fc.ready
+    ? `Smart curve: quiet below ${cv.low}°C, full speed at ${cv.high}°C. Now ${fan.manual ? Math.round(fan.target).toLocaleString() + ' rpm target, ' : 'automatic, '}${Math.round(fan.rpm || 0).toLocaleString()} rpm.`
+    : fan.manual
+    ? `Held at ${Math.round(fan.target).toLocaleString()} rpm${fc.by_dashboard ? ' by this dashboard' : ' by another app'} · now ${Math.round(fan.rpm).toLocaleString()} rpm.`
+    : `Automatic: macOS is choosing the speed (now ${Math.round(fan.rpm || 0).toLocaleString()} rpm).`;
+  if (fan.manual && fc.by_dashboard && !cv.on) st += ` If the CPU reaches ${(f.settings && f.settings.alerts && f.settings.alerts.cpu_temp) || 95}°C, the fan goes back to automatic.`;
+  if (fc.other_app) st += ' Macs Fan Control is running and may override changes made here.';
+  if (!local) st += ' The fan can only be changed on this Mac.';
+  if (Date.now() < fanMsgUntil) st = fanMsg;
+  $('fanStatus').textContent = st;
+}
+async function setFan(body) {
+  fanMsg = 'Changing the fan speed…'; fanMsgUntil = Date.now() + 4000; $('fanStatus').textContent = fanMsg;
+  const r = await post('/api/fan', body);
+  fanMsg = r.ok ? 'Done. The fan takes a few seconds to change speed.' : 'Couldn\'t change the fan: ' + (r.message || 'unknown error');
+  fanMsgUntil = Date.now() + (r.ok ? 4000 : 10000); fanRangeTouched = false;
+  $('fanStatus').textContent = fanMsg;
+}
+let curveEditing = false, curveTouched = false;
+$('curveLow').addEventListener('input', () => curveTouched = true);
+$('curveHigh').addEventListener('input', () => curveTouched = true);
+$('curveSet').addEventListener('click', () => { curveEditing = false; curveTouched = false; setFan({ mode: 'curve', low: +$('curveLow').value, high: +$('curveHigh').value }); });
+$('fanPresets').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const r = $('fanRange');
+  curveEditing = b.dataset.m === 'curve';
+  if (b.dataset.m === 'curve') { $('fanCurve').hidden = false; return; }
+  if (b.dataset.m) setFan({ mode: 'auto' });
+  else setFan({ rpm: Math.round(+r.min + b.dataset.p * (r.max - r.min)) });
+});
+$('fanRange').addEventListener('input', e => { fanRangeTouched = true; $('fanVal').textContent = Number(e.target.value).toLocaleString() + ' rpm'; });
+$('fanSet').addEventListener('click', e => { e.preventDefault(); setFan({ rpm: +$('fanRange').value }); });
+
+// ---------- security check ----------
+const SIGN = { apple: 'Apple', appstore: 'Mac App Store', developer: '', dev: 'Developer build', adhoc: 'Not signed by a developer', unsigned: 'Not signed', missing: 'Program missing', unknown: '–', unreadable: 'Can’t read (system-only)' };
+function renderSecurity(f) {
+  const sc = f.security || {}, local = f.is_local;
+  $('secCheck').hidden = !local;
+  if (sc.status !== 'done') { if (sc.status === 'error') $('secMeta').textContent = 'Check failed: ' + sc.error; return; }
+  $('secCheck').disabled = false; $('secCheck').textContent = 'Check now';
+  $('secMeta').textContent = `checked ${fmtWhen(sc.time)} · every 30 minutes`;
+  const c = sc.counts || {};
+  $('secSummary').innerHTML = c.critical ? status('critical', `${c.critical} serious problem${c.critical > 1 ? 's' : ''} found`)
+    : c.warning ? status('warning', `${c.warning} thing${c.warning > 1 ? 's' : ''} to look at`) : status('good', 'Nothing concerning found') +
+    (c.info ? ` <span class="foot">· ${c.info} note${c.info > 1 ? 's' : ''} below</span>` : '');
+  table('secFindings', [
+    { h: '', html: 1, cls: 'txt', f: r => r.level === 'info' ? '<span class="pill">Note</span>' : status(r.level, '') },
+    { h: 'Finding', html: 1, cls: 'wrapcell', f: r => `<b style="font-weight:600">${esc(r.title)}</b>${r.detail ? `<div class="foot" style="overflow-wrap:anywhere">${esc(r.detail)}</div>` : ''}${r.fix ? `<div class="foot">→ ${esc(r.fix)}</div>` : ''}` }],
+    sc.findings, { hold: true, empty: 'Nothing to report.' });
+  const xp = sc.xprotect || {};
+  dlr('secXp', [
+    ['Scanning', xp.background_scans && xp.launch_scans ? status('good', 'On (when apps open and in the background)') : status('critical', 'Partly off'), 1],
+    ['Malware definitions', xp.version ? `version ${esc(xp.version)} · ${xp.installed ? 'updated ' + fmtWhen(xp.installed) : ''}` : '–', 1],
+    ['Last background scan', xp.last_scan ? fmtWhen(xp.last_scan) : 'Not in the last 2 days'],
+    ['Detections (7 days)', xp.detections ? status('critical', String(xp.detections)) : status('good', 'None'), 1],
+    ['Automatic security updates', ((sc.config || {}).auto_updates || {}).CriticalUpdateInstall === '1' ? status('good', 'On') : status('warning', 'Off'), 1],
+  ]);
+  table('secLogins', [{ h: 'When', cls: 'txt', f: r => fmtWhen(r.t) }, { h: 'How', f: r => r.how }, { h: 'User tried', f: r => r.user || '–' }, { h: 'From', n: 1, f: r => r.from || '–' }],
+    sc.failed_logins, { empty: 'None.' });
+  table('secUnsigned', [{ h: 'Program', html: 1, cls: 'wrapcell', f: r => `${esc(r.name)}${r.suspicious ? ' ' + status('critical', 'Unusual place') : ''}<div class="foot" style="overflow-wrap:anywhere">${esc(r.path)}</div>` }],
+    sc.unsigned, { empty: 'None: every running program is signed.' });
+  const ss = sc.startup_signed || {};
+  $('secItemsNote').textContent = `${(sc.startup || []).length} items · ${ss.developer || 0} signed by an identified developer${ss.missing ? ` · ${ss.missing} leftover` : ''}${(ss.unsigned || 0) + (ss.adhoc || 0) ? ` · ${(ss.unsigned || 0) + (ss.adhoc || 0)} unsigned` : ''}`;
+  table('secItems', [
+    { h: 'Item', html: 1, cls: 'wrapcell', f: r => `${esc(r.label)}${r.new ? pill('New', 'new') : ''}${r.sig === 'missing' ? pill('Leftover') : ''}<div class="foot">${r.scope === 'system' ? 'System helper' : r.scope === 'you' ? 'Starts when you log in' : 'Starts for all users'}</div>` },
+    { h: 'Signed by', html: 1, cls: 'txt', f: r => r.sig === 'unsigned' || r.sig === 'adhoc' ? status('warning', SIGN[r.sig]) : esc(r.who || SIGN[r.sig] || r.sig) }],
+    sc.startup, { hold: true });
+  table('secPorts', [{ h: 'Port', cls: 'txt', f: r => String(r.port) }, { h: 'What', f: r => r.what }], sc.ports, { empty: 'Nothing is accepting connections.' });
+  table('secExts', [{ h: 'Extension', html: 1, cls: 'wrapcell', f: r => `${esc(r.name)}${r.new ? pill('New', 'new') : ''}${r.all_sites ? pill('Reads all websites') : ''}${r.risky.includes('proxy') ? pill('Proxy') : ''}` },
+    { h: '', cls: 'txt', f: r => r.browser }], sc.extensions, { hold: true, empty: 'No browser extensions found.' });
+  const cfg = sc.config || {};
+  dlr('secCfg', [
+    ['Hosts file', cfg.hosts && cfg.hosts.length ? status('warning', `${cfg.hosts.length} custom entr${cfg.hosts.length > 1 ? 'ies' : 'y'}`) : status('good', 'Unchanged'), 1],
+    ['Web proxy', (cfg.proxies && cfg.proxies.length) || cfg.pac ? status('warning', 'On') : status('good', 'Off'), 1],
+    ['Configuration profiles', cfg.profiles ? status('warning', 'Installed') : status('good', 'None'), 1],
+    ['Admin rules (sudoers)', (cfg.sudoers || []).length ? esc(cfg.sudoers.map(x => x.startsWith('sysdash') ? x + ' (this dashboard)' : x).join(', ')) : 'None', 1],
+    ['Scheduled commands', (cfg.cron || []).length ? `${cfg.cron.length}` : 'None'],
+    ['System extensions', (cfg.sysext || []).length ? `${cfg.sysext.length}` : 'None'],
+    ['Third-party kernel extensions', (cfg.kexts || []).length ? esc(cfg.kexts.join(', ')) : 'None', 1],
+  ]);
+}
+$('secCheck').addEventListener('click', () => { post('/api/security-check'); $('secCheck').disabled = true; $('secCheck').textContent = 'Checking…'; $('secMeta').textContent = 'Checking… (searching the logs takes about a minute)'; });
+
+// ---------- UPS self-test ----------
+document.addEventListener('click', async e => {
+  const run = e.target.closest('#upsTestRun'), stop = e.target.closest('#upsTestStop');
+  if (!run && !stop) return;
+  if (run) {
+    const up = (((last || {}).features || {}).more || {}).ups || {};
+    const age = up.battery_date ? (Date.now() - new Date(up.battery_date + 'T12:00')) / (365.25 * 86400000) : 0;
+    if (!confirm('Run a battery self-test?\n\nThe UPS switches to its battery for about 10 seconds, then back to mains power. Normally your Mac stays on and nothing else happens.\n\n' +
+      (age >= 4 ? `This battery is ${age.toFixed(1)} years old. If it's worn out, the Mac and everything plugged into the UPS's battery outlets could lose power. ` : 'If the battery is worn out, anything plugged into the UPS could lose power. ') +
+      'Save your work first.')) return;
+  }
+  const r = await post('/api/ups-test', { action: stop ? 'stop' : 'quick' });
+  toast(r.message || (r.ok ? 'Done.' : 'Something went wrong.'));
+});
+
+// ---------- quit apps ----------
+const quitting = {};   // pid -> time a normal quit was asked
+function quitCell(r) {
+  const forced = quitting[r.pid] && Date.now() - quitting[r.pid] > 5000;
+  return `<button class="qbtn${forced ? ' force' : ''}" data-pid="${r.pid}" data-name="${esc(r.name)}" data-force="${forced ? 1 : ''}" title="${forced ? 'Still running: force it to quit' : 'Quit this app'}">${forced ? 'Force quit' : 'Quit'}</button>`;
+}
+let toastTimer;
+function toast(msg) { $('toast').textContent = msg; $('toast').hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').hidden = true, 6000); }
+document.addEventListener('click', async e => {
+  const b = e.target.closest('.qbtn');
+  if (b) {
+    const pid = +b.dataset.pid, name = b.dataset.name, force = !!b.dataset.force;
+    if (!confirm(force ? `Force quit ${name}? Anything unsaved in it will be lost.` : `Quit ${name}? If it has unsaved work, it will ask you first.`)) return;
+    const r = await post('/api/quit', { pid, force });
+    if (r.ok && !force) quitting[pid] = Date.now(); else delete quitting[pid];
+    toast(r.message || (r.ok ? 'Done.' : 'Something went wrong.'));
+    return;
+  }
+  const rv = e.target.closest('[data-reveal]');
+  if (rv) post('/api/reveal', { path: rv.dataset.reveal });
+});
+
+// ---------- bar chart (stacked, one y-axis) ----------
+function bars(id, cfg) {
+  const el = $(id), c = charts[id] || (charts[id] = { el, cfg, hover: null });
+  c.cfg = cfg;
+  if (!c.svg) {
+    el.innerHTML = '<svg></svg><div class="tip"></div>';
+    c.svg = el.querySelector('svg'); c.tip = el.querySelector('.tip');
+    el.addEventListener('mousemove', e => { const x = e.clientX - el.getBoundingClientRect().left; c.hover = c.geom ? Math.floor((x - c.geom.l) / c.geom.bw) : null; drawBars(c); });
+    el.addEventListener('mouseleave', () => { c.hover = null; drawBars(c); });
+  }
+  drawBars(c);
+}
+function drawBars(c) {
+  const { labels, series, fmt } = c.cfg, W = c.el.clientWidth, H = c.el.clientHeight;
+  const l = 56, r = 6, t = 6, b = 20, iw = W - l - r, ih = H - t - b, n = labels.length;
+  if (!n || iw <= 0) { c.svg.innerHTML = ''; return; }
+  const tot = labels.map((_, i) => series.reduce((a, se) => a + (se.values[i] || 0), 0));
+  const ymax = niceMax(Math.max(...tot, 0) * 1.1, 1);
+  const y = v => t + ih * (1 - v / ymax), bw = iw / n, w = Math.max(2, bw - 3);
+  c.geom = { l, bw };
+  let s = '';
+  [0, 0.5, 1].forEach(f => {
+    const yy = y(ymax * f);
+    s += `<line x1="${l}" x2="${W - r}" y1="${yy}" y2="${yy}" stroke="${f ? 'var(--grid)' : 'var(--axis)'}" />`;
+    s += `<text x="${l - 8}" y="${yy + 4}" text-anchor="end">${fmt(ymax * f)}</text>`;
+  });
+  [[0, 'start'], [Math.floor((n - 1) / 2), 'middle'], [n - 1, 'end']].forEach(([i, a]) =>
+    s += `<text x="${a === 'start' ? l + bw * i : a === 'end' ? l + bw * (i + 1) : l + bw * i + bw / 2}" y="${H - 4}" text-anchor="${a}">${esc(labels[i])}</text>`);
+  for (let i = 0; i < n; i++) {
+    const x0 = l + bw * i + (bw - w) / 2, vals = series.map(se => se.values[i] || 0);
+    const topK = vals.reduce((a, v, k) => v > 0 ? k : a, -1);
+    let acc = 0;
+    vals.forEach((v, k) => {
+      if (!v) return;
+      const yb = y(acc) - (acc > 0 ? 2 : 0), yt = y(acc + v);   // 2px surface gap between stacked segments
+      acc += v;
+      if (yb - yt < 0.5) return;
+      const rr = k === topK ? Math.min(4, w / 2, yb - yt) : 0;
+      s += `<path d="M${x0},${yb}V${yt + rr}Q${x0},${yt} ${x0 + rr},${yt}H${x0 + w - rr}Q${x0 + w},${yt} ${x0 + w},${yt + rr}V${yb}Z" fill="${series[k].color}" opacity="${c.hover == null || c.hover === i ? 1 : 0.55}" />`;
+    });
+  }
+  c.svg.innerHTML = s;
+  const i = c.hover;
+  if (i == null || i < 0 || i >= n) { c.tip.style.display = 'none'; return; }
+  c.tip.innerHTML = `<div class="t">${esc(labels[i])}</div>` + series.slice().reverse().map(se =>
+    `<div class="r"><b style="background:${se.color}"></b><span>${esc(se.name)}</span><span>${fmt(se.values[i] || 0)}</span></div>`).join('') +
+    `<div class="r" style="margin-top:2px"><span>Total</span><span>${fmt(tot[i])}</span></div>`;
+  c.tip.style.display = 'block';
+  const xx = l + bw * i + bw / 2, tw = c.tip.offsetWidth;
+  c.tip.style.left = (xx + 14 + tw > W ? xx - 14 - tw : xx + 14) + 'px'; c.tip.style.top = '4px';
+}
+
+// ---------- disk, data usage, devices, backups, remote access, crashes, memory growth ----------
+const meterCell = (v, max) => `<span class="meter wide" style="display:inline-block;vertical-align:middle;margin-right:8px"><div style="width:${Math.max(2, 100 * v / (max || 1)).toFixed(1)}%"></div></span>`;
+const pill = (txt, cls = '') => `<span class="pill ${cls}">${txt}</span>`;
+const sinceText = t => { const s = Date.now() / 1000 - t; return s < 3600 ? Math.max(1, Math.round(s / 60)) + ' min' : s < 86400 ? Math.round(s / 3600) + ' h' : Math.round(s / 86400) + ' days'; };
+const dayLabel = d => new Date(d + 'T12:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+let diskProtWired = false;
+
+function renderMore(d, S) {
+  const f = d.features || {}, m = f.more || {}, local = f.is_local;
+
+  // UPS details (read from the UPS itself)
+  const up = m.ups, uh = m.ups_hist || { t: [] };
+  if (up) {
+    const f2 = up.flags || {}, mins = s => s == null ? '–' : s >= 3600 ? `${Math.floor(s / 3600)} h ${Math.round(s % 3600 / 60)} min` : `${Math.round(s / 60)} min`;
+    const ageY = up.battery_date ? (Date.now() - new Date(up.battery_date + 'T12:00')) / (365.25 * 86400000) : null;
+    const ageTxt = ageY == null ? '–' : ageY >= 1 ? `${ageY.toFixed(1)} years` : `${Math.round(ageY * 12)} months`;
+    const problems = [f2.overload && 'Overloaded', f2.replace_battery && 'Battery needs replacing', f2.shutdown_imminent && 'Shutting down soon',
+      f2.comm_lost && 'Lost contact', f2.not_regulated && 'Voltage not regulated', f2.below_limit && 'Battery below its low limit'].filter(Boolean);
+    $('upsMini').innerHTML = [
+      ['Load', up.load_w != null ? `${up.load_w} W` : '–', up.load_pct != null ? `${up.load_pct}% of ${up.nominal_w} W` : ''],
+      ['Runtime on battery', mins(up.runtime_s), 'at the current load'],
+      ['Mains voltage', up.input_v != null ? `${Math.round(up.input_v)} V` : '–', up.input_nominal_v ? `normal: ${up.input_nominal_v} V` : ''],
+      ['Battery voltage', up.battery_v != null ? `${up.battery_v.toFixed(1)} V` : '–', up.battery_nominal_v ? `${up.battery_nominal_v} V battery` : ''],
+    ].map(([k, v, n]) => `<div><span>${k}</span><strong>${v}</strong><span>${n}</span></div>`).join('');
+    legend('lgUpsLoad', [{ name: 'Load', color: S[0], value: up.load_w != null ? up.load_w + ' W' : '–' }]);
+    chart('cUpsLoad', { t: uh.t, max: up.nominal_w || undefined, floor: 100, fmt: v => Math.round(v) + ' W', series: [{ name: 'Load', color: S[0], values: uh.load_w }] });
+    legend('lgUpsVolt', [{ name: 'Mains', color: S[0], value: up.input_v != null ? Math.round(up.input_v) + ' V' : '–' }]);
+    chart('cUpsVolt', { t: uh.t, max: 150, fmt: v => Math.round(v) + ' V', series: [{ name: 'Mains', color: S[0], values: uh.input_v }] });
+    const rules = up.mac_rules || {}, hl = rules.haltlevel || {}, hr = rules.haltremain || {}, ha = rules.haltafter || {};
+    const macRule = [hl.on && hl.value ? `the UPS drops to ${hl.value}%` : '', hr.on && hr.value ? `${hr.value} min of runtime is left` : '', ha.on && ha.value ? `it has run on battery for ${ha.value} min` : ''].filter(Boolean);
+    const testRunning = up.test === 5 || (up.test_started && Date.now() / 1000 - up.test_started < 60);
+    if (!$('upsDetail').matches(':hover')) dlr('upsDetail', [
+      ['Model', `${esc(up.product || '–')}${up.firmware ? ` <span class="foot">firmware ${esc(up.firmware)}</span>` : ''}`, 1],
+      ['Made by', up.manufacturer],
+      ['Serial number', up.serial],
+      ['Status', problems.length ? status('critical', esc(problems.join(', '))) : status('good', 'No problems reported'), 1],
+      ['Battery date', up.battery_date ? `${new Date(up.battery_date + 'T12:00').toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })} · ${ageTxt} old` + (ageY >= 4 ? `<br>${status('warning', 'Getting old')} <span class="foot">These batteries usually last 3–5 years. Consider a replacement.</span>` : '') : '–', 1],
+      ['Self-test', (testRunning ? 'Running now…' : up.test_level ? status(up.test_level, esc(up.test_text)) : esc(up.test_text || '–')) +
+        (f.is_local ? `<div style="margin-top:6px">${testRunning ? '<button class="btn" id="upsTestStop">Stop test</button>'
+          : '<button class="btn" id="upsTestRun">Run self-test</button>'}</div>` : ''), 1],
+      ['Capacity', up.nominal_w ? `${up.nominal_w} W` : '–'],
+    ]);
+    const pu2 = ((d.extra || {}).power || {}).ups, pa2 = ((d.extra || {}).power || {}).ac;
+    const minsTxt = mm => mm === 0 ? 'never' : mm === 1 ? '1 minute' : `${mm} minutes`;
+    dlr('upsInfo', [
+      ['Switches to battery', up.transfer_low_v ? `if mains drops below ${up.transfer_low_v} V or rises above ${up.transfer_high_v} V` : '–'],
+      ['Low-battery warning', up.warning_limit_pct != null ? `at ${up.warning_limit_pct}%` : '–'],
+      ['UPS says "battery low"', up.low_limit_pct != null ? `at ${up.low_limit_pct}%${up.low_time_s ? ` or ${Math.round(up.low_time_s / 60)} min left` : ''}` : '–'],
+      ['Mac shuts itself down', macRule.length ? 'when ' + macRule.join(' or ') : 'never (no shutdown rule set)'],
+      pu2 && ['On battery, the Mac', `turns off the display after ${minsTxt(pu2['Display Sleep Timer'])}, sleeps after ${minsTxt(pu2['System Sleep Timer'])}`],
+      pa2 && ['After a power cut', pa2['Automatic Restart On Power Loss'] === 'Yes' ? 'Restarts by itself' : 'Stays off until you press the power button'],
+    ]);
+  }
+
+  // memory growth
+  const mg = m.mem_growth || { apps: [] }, watched = Date.now() / 1000 - (mg.watching_since || Date.now() / 1000);
+  $('growMeta').textContent = `watching for ${sinceText(mg.watching_since || Date.now() / 1000)}`;
+  table('pGrow', [{ h: 'App', f: r => r.name },
+    { h: 'Now', n: 1, f: r => fmtBytes(r.now) }, { h: 'Per hour', n: 1, f: r => '+' + fmtBytes(r.per_hour) },
+    { h: '', n: 1, f: r => r.leak ? status('warning', 'Possible leak') : 'Growing' }, ...(local ? [{ h: '', n: 1, f: quitCell }] : [])],
+    mg.apps, { hold: local, empty: watched < 1200 ? 'Needs about 20 minutes of watching before it can spot a trend.' : 'No app’s memory is steadily growing.' });
+
+  // disk
+  const dk = m.disk || {};
+  $('diskScan').hidden = !local;
+  $('diskScan').disabled = dk.status === 'scanning';
+  $('diskScan').textContent = dk.status === 'scanning' ? 'Scanning…' : 'Scan now';
+  if (dk.status === 'waiting') $('diskMeta').textContent = 'The first scan starts about 2 minutes after the dashboard starts.';
+  else if (dk.status === 'error') $('diskMeta').textContent = 'Scan failed: ' + dk.error;
+  else if (dk.status === 'scanning' && !dk.categories) $('diskMeta').textContent = 'Scanning… this can take a few minutes.';
+  if (dk.categories) {
+    if (dk.status !== 'scanning') $('diskMeta').textContent = `${fmtBytes(dk.used)} used of ${fmtBytes(dk.total)} · scanned ${fmtWhen(dk.time)}`;
+    else $('diskMeta').textContent = 'Scanning… (showing the last scan)';
+    const cmax = Math.max(...dk.categories.map(c => c.bytes));
+    table('diskCats', [{ h: 'Category', f: r => r.name }, { h: 'Size', n: 1, f: r => meterCell(r.bytes, cmax) + fmtBytes(r.bytes) },
+      { h: 'Share', n: 1, f: r => Math.round(100 * r.bytes / dk.used) + '%' }], dk.categories);
+    const fmax = Math.max(...dk.folders.map(c => c.bytes), 1);
+    const show = local ? [{ h: '', n: 1, f: r => `<button class="linkbtn" data-reveal="${esc(r.path)}">Show</button>` }] : [];
+    table('diskFolders', [{ h: 'Folder', f: r => r.label }, { h: 'Size', n: 1, f: r => meterCell(r.bytes, fmax) + fmtBytes(r.bytes) }, ...show], dk.folders, { hold: true, empty: 'No folders over 200 MB.' });
+    table('diskClean', [{ h: 'What', f: r => r.label }, { h: 'Size', n: 1, f: r => `<span title="${esc(r.hint)}">${fmtBytes(r.bytes)}</span>` }, ...show], dk.cleanup, { hold: true, empty: 'Nothing big to clean up.' });
+    table('diskFiles', [{ h: 'File', f: r => r.label }, { h: 'Size', n: 1, f: r => fmtBytes(r.bytes) }, ...show], dk.files, { hold: true, empty: 'No files over 1 GB found.' });
+    const sk = dk.skipped || [];
+    $('diskFoot').innerHTML = (dk.cleanup && dk.cleanup.length ? 'Hover a size under "Easy space to free up" for how to clear it. ' : '') +
+      (sk.length ? `<b>Not measured yet</b>, because macOS asks permission first: ${sk.map(esc).join(', ')}. Their space is counted in the last category, so a big number there usually means your files are in these folders.` : '') +
+      (local ? ` <label class="sw" style="display:inline-flex;margin-top:6px"><input type="checkbox" id="diskProt" ${dk.protected_allowed || (f.settings || {}).disk_protected ? 'checked' : ''}> Include them in the next scan (your Mac will ask you to allow access)</label>` : '');
+    const dp = $('diskProt');
+    if (dp) dp.onchange = () => post('/api/settings', { disk_protected: dp.checked }).then(() => dp.checked && post('/api/disk-scan'));
+  }
+
+  // data usage
+  const u = m.usage || {};
+  if (u.days) {
+    const days = [], byDay = Object.fromEntries(u.days.map(x => [x.day, x]));
+    for (let i = 29; i >= 0; i--) {
+      const dt = new Date(Date.now() - i * 86400000), key = dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0');
+      days.push({ label: dayLabel(key), down: (byDay[key] || {}).down || 0, up: (byDay[key] || {}).up || 0 });
+    }
+    const pair = ([rx, tx]) => `<strong>${fmtBytes(rx + tx)}</strong><em>↓ ${fmtBytes(rx)} · ↑ ${fmtBytes(tx)}</em>`;
+    const lmName = u.last_month_name ? new Date(u.last_month_name + '-15').toLocaleDateString(undefined, { month: 'long' }) : 'Last month';
+    $('useStats').innerHTML = `<div><span>Today</span>${pair(u.today)}</div><div><span>This month</span>${pair(u.month)}</div><div><span>${lmName}</span>${pair(u.last_month)}</div>`;
+    $('useMeta').textContent = u.since ? `counting since ${dayLabel(u.since)} · all traffic, internet and home network` : '';
+    legend('lgUse', [{ name: 'Download', color: S[0], value: fmtBytes(u.month[0]) }, { name: 'Upload', color: S[1], value: fmtBytes(u.month[1]) }]);
+    bars('cUse', { labels: days.map(x => x.label), fmt: v => fmtBytes(v, 0), series: [
+      { name: 'Download', color: S[0], values: days.map(x => x.down) }, { name: 'Upload', color: S[1], values: days.map(x => x.up) }] });
+    table('useApps', [{ h: 'App', f: r => r.name }, { h: 'Down', n: 1, f: r => fmtBytes(r.down) }, { h: 'Up', n: 1, f: r => fmtBytes(r.up) }], u.apps);
+  } else {
+    $('useStats').innerHTML = '<div class="empty">Starts counting now. The first totals appear within a minute.</div>';
+  }
+
+  // devices on the network
+  const ln = m.lan || {};
+  $('lanScan').disabled = false;
+  if (ln.status === 'done') {
+    $('lanMeta').textContent = `${ln.online} online · ${ln.devices.length} seen in 30 days · scanned ${fmtWhen(ln.time)}`;
+    table('lanDevices', [
+      { h: 'Device', html: 1, cls: 'wrapcell', f: r => `${esc(r.name || 'Unknown device')}${r.this_mac ? pill('This Mac') : ''}${r.router ? pill('Router') : ''}${r.private ? pill('Private address') : ''}${r.new ? pill('New', 'new') : ''}` },
+      { h: 'IP address', n: 1, f: r => r.ip }, { h: 'Hardware address', n: 1, f: r => `<span style="font-size:12px">${r.mac}</span>` },
+      { h: 'First seen', n: 1, f: r => fmtWhen(r.first) }, { h: 'Status', n: 1, f: r => r.online ? '<span class="yes">Online</span>' : sinceText(r.last) + ' ago' }],
+      ln.devices, { hold: true });
+    $('lanDevices').classList.add('scroll');
+  } else {
+    $('lanMeta').textContent = ln.status === 'error' ? 'Scan failed: ' + ln.error : 'Scanning your network…';
+  }
+
+  // Time Machine
+  const tm = m.timemachine || {};
+  if (tm.configured === false) {
+    $('tmMeta').innerHTML = status('warning', 'Not set up');
+    dlr('tmInfo', [['Backups', 'None. Nothing on this Mac is being backed up.'],
+      ['To start', 'Connect an external drive, or use a network drive such as a NAS, then open System Settings → General → Time Machine and add it as a backup disk.']]);
+  } else if (tm.configured) {
+    const age = tm.last ? Date.now() / 1000 - tm.last : null, lim = ((f.settings || {}).alerts || {}).backup_days || 7;
+    $('tmMeta').innerHTML = tm.running ? 'Backing up now' : age == null ? status('warning', 'No backups yet') : age > lim * 86400 ? status('warning', 'Overdue') : status('good', 'Up to date');
+    dlr('tmInfo', [
+      ['Now', tm.running ? `Backing up${tm.percent != null ? ' · ' + tm.percent + '%' : ''}${tm.phase ? ' (' + tm.phase.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase() + ')' : ''}` : 'Idle'],
+      ['Last backup', tm.last ? `${fmtWhen(tm.last)} (${sinceText(tm.last)} ago)` : 'None found'],
+      ['Automatic backups', tm.auto == null ? '–' : tm.auto ? 'On' : 'Off'],
+      ...(tm.destinations || []).map(x => ['Backup disk', `${x.name || '–'} · ${x.kind || ''}${x.total ? ` · ${fmtBytes(x.free)} free of ${fmtBytes(x.total)}` : ''}`]),
+      ['Local snapshots', tm.local_snapshots != null ? String(tm.local_snapshots) : '–']]);
+  }
+
+  // remote access
+  const ra = m.remote || {};
+  if (ra.services) {
+    const on = ra.services.filter(x => x.on).length;
+    $('raMeta').textContent = `${on} of ${ra.services.length} ways in are turned on`;
+    const rc = ra.control || {}, can = rc.ready && !rcBusy;
+    $('raServices').innerHTML = ra.services.map(x => {
+      const sw = x.key && (rc.ready || x.on != null)
+        ? `<label class="tog" title="${x.locked ? 'Turned on as part of Remote Management' : rc.ready ? 'Turn ' + (x.on ? 'off' : 'on') : 'Needs the one-time setup below'}"><input type="checkbox" data-svc="${x.key}" data-name="${esc(x.name)}" ${x.on ? 'checked' : ''} ${can && !x.locked ? '' : 'disabled'}><span></span></label>`
+        : `<span class="meta">${x.on ? '<b>On</b>' : 'Off'}</span>`;
+      const note = x.detail || (x.key ? '' : 'change at ' + x.where);
+      return `<div class="svc"><div class="what">${esc(x.name)}${note ? `<div class="foot">${esc(note)}</div>` : ''}</div>${sw}</div>`;
+    }).join('');
+    const here = local, host = rc.host || location.hostname;
+    $('rcScreen').href = 'vnc://' + host;
+    $('rcScreen').hidden = here || !rc.screen_on;
+    $('rcNote').innerHTML = here
+      ? `From another Mac, iPhone or iPad, open this dashboard and use <b>Open Screen Sharing</b>, or go to <b>vnc://${esc(host)}</b>. On iPhone and iPad you need a screen-sharing app (for example the free “VNC Viewer” or Jump Desktop) to open it.`
+      : !rc.screen_on ? 'Screen Sharing is off. Turn on Screen Sharing or Remote Management below to see this Mac’s screen.'
+      : /iPhone|iPad|Android/.test(navigator.userAgent) ? 'Screen Sharing opens in your VNC app (for example VNC Viewer or Jump Desktop). Sign in with this Mac’s user name and password.'
+      : 'Sign in with this Mac’s user name and password when asked.';
+    const win = rc.windows || {};
+    $('rcWin').hidden = !win.found;
+    document.querySelectorAll('[data-power=restart],[data-power=shutdown]').forEach(b => { b.disabled = !rc.ready; b.title = rc.ready ? '' : 'Needs the one-time setup below'; });
+    $('rcSetup').hidden = rc.ready;
+    if (!rc.ready) $('rcSetup').innerHTML = here
+      ? `Restart, Shut down and the on/off switches need administrator access. To turn them on, paste this into Terminal once and type your Mac password when asked:<code>${esc(rc.setup || '')}</code>It installs a small tool that can only restart, shut down, or turn these three services on and off, and lets the dashboard run it. The switches work within 30 seconds. To undo it: <b>${esc(rc.undo || '')}</b>`
+      : 'Restart, Shut down and the on/off switches need a one-time setup on the Mac itself. Open the dashboard there to see how.';
+    table('raSessions', [{ h: 'How', f: r => r.service }, { h: 'From', n: 1, f: r => r.from }], ra.sessions, { empty: 'Nobody is connected remotely.' });
+    table('raLogins', [{ h: 'When', f: r => r.when }, { h: 'How', f: r => r.how + (r.from ? ' from ' + r.from : '') }, { h: 'Length', n: 1, f: r => r.length }], ra.logins, { empty: 'No logins recorded.' });
+  }
+
+  // crashes
+  const cr = m.crashes || [];
+  $('crMeta').textContent = `${cr.filter(c => c.level !== 'info').length} problems · last 30 days`;
+  table('crashes', [{ h: 'When', cls: 'txt', f: r => fmtWhen(r.t) },
+    { h: 'What', html: 1, cls: 'wrapcell', f: r => `${r.level === 'critical' ? status('critical', esc(r.kind)) : r.level === 'warning' ? status('warning', esc(r.kind)) : esc(r.kind)}<div class="foot">${esc(r.detail)}</div>` }],
+    cr, { empty: 'No crashes or problems in the last 30 days.' });
+}
+
+// ---------- colors & pictures: an icon and a color group for every card ----------
+const ICONS = {
+  cpu: '<rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/><path d="M9 3v3M15 3v3M9 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3"/>',
+  memory: '<rect x="3" y="7" width="18" height="10" rx="2"/><path d="M7 10v4M11 10v4M15 10v4M6 17v3M10 17v3M14 17v3M18 17v3"/>',
+  gpu: '<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="14" cy="12" r="3"/><path d="M7 10h2M7 14h2"/>',
+  apps: '<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>',
+  growth: '<path d="M4 18l6-6 4 4 6-7"/><path d="M15 9h5v5"/>',
+  moon: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
+  down: '<path d="M12 4v13M6 11l6 6 6-6M5 20h14"/>',
+  up: '<path d="M12 20V7M6 13l6-6 6 6M5 4h14"/>',
+  wifi: '<path d="M2.5 9a14 14 0 0 1 19 0M5.5 12.5a9.5 9.5 0 0 1 13 0M8.6 16a5 5 0 0 1 6.8 0"/><circle cx="12" cy="19.2" r=".9" fill="currentColor"/>',
+  pulse: '<path d="M3 12h4l2.5-6 5 12 2.5-6h4"/>',
+  gauge: '<path d="M4.5 17a8.5 8.5 0 1 1 15 0"/><path d="M12 13l4-4"/><circle cx="12" cy="13" r="1.2" fill="currentColor"/>',
+  devices: '<rect x="2.5" y="5" width="13" height="9" rx="1.5"/><path d="M6 18h6M9 14v4"/><rect x="17" y="8" width="5" height="11" rx="1.2"/>',
+  chart: '<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>',
+  remote: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/><path d="M10 8l4 2-4 2z" fill="currentColor"/>',
+  disk: '<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
+  pie: '<path d="M12 3a9 9 0 1 0 9 9h-9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/>',
+  activity: '<path d="M3 17l4-4 3 3 4-6 3 3 4-4"/><path d="M3 21h18"/>',
+  clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/><path d="M3 5l2.5-2" />',
+  bolt: '<path d="M13 2L4.5 13.5H11L10 22l8.5-11.5H13z"/>',
+  leaf: '<path d="M5 19c0-8 5-13 15-14-1 10-6 15-14 15"/><path d="M5 19l7-7"/>',
+  therm: '<path d="M10 4a2 2 0 0 1 4 0v9.5a4 4 0 1 1-4 0z"/><path d="M12 9v6"/>',
+  shield: '<path d="M12 3l8 3v6c0 4.6-3.4 8.2-8 9-4.6-.8-8-4.4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>',
+  lock: '<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/>',
+  update: '<path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/>',
+  bug: '<rect x="7" y="8" width="10" height="12" rx="5"/><path d="M12 8v12M9 5l1.5 3M15 5l-1.5 3M3 12h4M17 12h4M4 18l3-2M20 18l-3-2M4 6l3 3M20 6l-3 3"/>',
+  mac: '<rect x="3" y="7" width="18" height="10" rx="3"/><path d="M6 14h3"/><circle cx="17.5" cy="14" r=".8" fill="currentColor"/>',
+  gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>',
+  bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
+  usb: '<path d="M12 3v15M9 6l3-3 3 3M7 10v3l5 3M17 9v3l-5 3"/><circle cx="12" cy="19.5" r="1.6"/><rect x="15.5" y="7" width="3" height="2.5"/><circle cx="7" cy="9" r="1.3"/>',
+  fan: '<circle cx="12" cy="12" r="1.8"/><path d="M12 10.2C11 6 12.5 3 15.5 3.5c2 .3 1.5 3.8-1.8 6.6M13.8 12.5c4 1.4 5.8 4.2 4 6.5-1.2 1.6-4.2-.5-5.2-4.6M10.4 13c-3.1 2.9-6.4 3-7.3.1-.6-1.9 2.6-3.3 6.8-2.1"/>',
+  timer: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9.5 2.5h5"/>',
+};
+const CARD_LOOK = {
+  'CPU usage': ['compute', 'cpu'], 'Memory': ['compute', 'memory'], 'Top apps by CPU': ['compute', 'apps'],
+  'Top apps by memory': ['compute', 'apps'], 'Apps using more and more memory': ['compute', 'growth'],
+  "What's keeping the Mac awake": ['compute', 'moon'],
+  'Network': ['network', 'wifi'], 'Network latency': ['network', 'pulse'], 'Internet speed test': ['network', 'gauge'],
+  'Top apps by network': ['network', 'apps'], 'Devices on your network': ['network', 'devices'], 'Data usage': ['network', 'chart'],
+  'Remote access': ['network', 'remote'], 'Remote control': ['network', 'remote'],
+  'Storage': ['storage', 'disk'], "What's filling your disk": ['storage', 'pie'], 'Disk activity': ['storage', 'activity'],
+  'Time Machine backups': ['storage', 'clock'],
+  'Battery backup (UPS)': ['power', 'bolt'], 'Top apps by energy': ['power', 'leaf'],
+  'Security': ['security', 'lock'], 'Security check': ['security', 'shield'], 'Software updates': ['security', 'update'],
+  'Crashes & problems': ['security', 'bug'],
+  'Temperatures, fan & power': ['power', 'fan'], 'Graphics (GPU)': ['compute', 'gpu'], 'History': ['system', 'chart'],
+  'This Mac': ['system', 'mac'], 'Settings': ['system', 'gear'], 'Alerts': ['system', 'bell'], 'Connected devices': ['system', 'usb'],
+};
+const TILE_LOOK = { 'CPU': ['compute', 'cpu'], 'Memory': ['compute', 'memory'], 'GPU': ['compute', 'gpu'], 'Download': ['network', 'down'],
+  'Upload': ['network', 'up'], 'Storage free': ['storage', 'disk'], 'Temperature limits': ['power', 'therm'], 'Uptime': ['system', 'timer'] };
+const icon = k => `<span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24">${ICONS[k] || ''}</svg></span>`;
+document.querySelectorAll('.card > .head h2').forEach(h => {
+  const look = CARD_LOOK[h.textContent.trim()];
+  if (!look) return;
+  h.closest('.card').dataset.tone = look[0];
+  h.insertAdjacentHTML('afterbegin', icon(look[1]));
+});
+document.querySelectorAll('.tile .label').forEach(l => {
+  const look = TILE_LOOK[l.textContent.trim()];
+  if (!look) return;
+  l.closest('.card').dataset.tone = look[0];
+  l.insertAdjacentHTML('afterbegin', icon(look[1]));
+});
+// ---------- remote control ----------
+let rcBusy = false;
+const POWER_ASK = {
+  lock: 'Lock the screen now? Anyone at the Mac will need the password to get back in.',
+  sleep: 'Put the Mac to sleep now? It stops responding until something wakes it (a key press at the Mac, or Wake for network access). This dashboard will stop updating.',
+  bootcamp: 'Start Windows (Boot Camp)? macOS only lets you pick Windows in Startup Disk settings, so this opens it on the Mac’s screen (use Screen Sharing if you’re away): choose BOOTCAMP, click Restart and enter your password. While Windows runs, this dashboard is offline; to come back, use the Boot Camp icon in Windows’ taskbar → Restart in macOS.',
+  restart: 'Restart the Mac now? Apps are closed right away, so anything unsaved in them will be lost. The dashboard comes back in a couple of minutes.',
+  shutdown: 'Shut down the Mac now? Apps are closed right away, so anything unsaved will be lost. Nothing can turn it back on remotely — someone has to press the power button.' };
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-power]');
+  if (!b) return;
+  const a = b.dataset.power;
+  if (!confirm(POWER_ASK[a])) return;
+  if ((a === 'shutdown') && !confirm('Are you sure? This Mac will be off until someone turns it on.')) return;
+  b.disabled = true;
+  const r = await post('/api/power', { action: a });
+  toast(r.message || 'Something went wrong.');
+  setTimeout(() => b.disabled = false, 5000);
+});
+document.addEventListener('change', async e => {
+  const t = e.target.closest('[data-svc]');
+  if (!t) return;
+  const on = t.checked, name = t.dataset.name;
+  const warn = on ? `Turn on ${name}? Other devices on your network will be able to connect with this Mac’s user name and password.`
+    : `Turn off ${name}?` + (t.dataset.svc !== 'ssh' ? ' Anyone watching or controlling this Mac’s screen will be disconnected, and you won’t be able to use Open Screen Sharing until it’s on again (this dashboard keeps working).' : ' Anyone connected with SSH will be disconnected.');
+  if (!confirm(warn)) { t.checked = !on; return; }
+  rcBusy = true; t.disabled = true;
+  const r = await post('/api/sharing', { service: t.dataset.svc, on });
+  rcBusy = false;
+  toast(r.message || 'Something went wrong.');
+  if (!r.ok) t.checked = !on;
+});
+$('diskScan').addEventListener('click', () => { post('/api/disk-scan'); $('diskScan').disabled = true; $('diskScan').textContent = 'Scanning…'; });
+$('lanScan').addEventListener('click', () => { post('/api/lan-scan'); $('lanScan').disabled = true; $('lanMeta').textContent = 'Scanning your network…'; });
+
+// ---------- layout: collapse, hide, reorder, theme (saved on this device) ----------
+const LAYOUT_KEY = 'sysdash-layout';
+const layout = Object.assign({ order: [], hidden: [], collapsed: [] }, JSON.parse(localStorage.getItem(LAYOUT_KEY) || '{}'));
+const saveLayout = () => localStorage.setItem(LAYOUT_KEY, JSON.stringify(layout));
+const cardKey = c => (c.querySelector('.head h2') || {}).textContent;
+const secKey = s => s.dataset.key || s.getAttribute('aria-label') || [...s.querySelectorAll('.head h2')].map(h => h.textContent).join('+');
+function applyLayout() {
+  const main = document.querySelector('main'), secs = [...main.querySelectorAll(':scope > section')];
+  const tail = [...main.children].filter(el => el.tagName !== 'SECTION' && el.id !== 'alertBar');
+  const pos = s => { const i = layout.order.indexOf(secKey(s)); return i >= 0 ? i : 1000 + secs.indexOf(s); };
+  secs.sort((a, b) => pos(a) - pos(b)).forEach(s => main.appendChild(s));
+  tail.forEach(el => main.appendChild(el));
+  document.querySelectorAll('main .card').forEach(c => {
+    const k = cardKey(c); if (!k) return;
+    c.classList.toggle('collapsed', layout.collapsed.includes(k));
+    c.classList.toggle('hiddencard', layout.hidden.includes(k));
+    const hb = c.querySelector(':scope > .head .edit-bar [data-act=hide]');
+    if (hb) hb.textContent = layout.hidden.includes(k) ? 'Show' : 'Hide';
+  });
+}
+function setupLayout() {
+  document.querySelectorAll('main .card > .head').forEach(h => {
+    if (!h.querySelector('h2')) return;
+    h.insertAdjacentHTML('beforeend', '<span class="edit-bar"><button data-act="hide">Hide</button></span>');
+  });
+  document.querySelectorAll('main > section').forEach(s => {
+    s.insertAdjacentHTML('afterbegin', '<span class="edit-bar secbar"><button data-act="up" title="Move this row up">↑</button><button data-act="down" title="Move this row down">↓</button></span>');
+  });
+  document.querySelector('main').addEventListener('click', e => {
+    const b = e.target.closest('.edit-bar button');
+    if (b) {
+      e.stopPropagation();
+      if (b.dataset.act === 'hide') {
+        const k = cardKey(b.closest('.card'));
+        layout.hidden = layout.hidden.includes(k) ? layout.hidden.filter(x => x !== k) : [...layout.hidden, k];
+      } else {
+        const secs = [...document.querySelectorAll('main > section')], s = b.closest('section'), i = secs.indexOf(s);
+        const j = b.dataset.act === 'up' ? i - 1 : i + 1;
+        if (j < 0 || j >= secs.length) return;
+        [secs[i], secs[j]] = [secs[j], secs[i]];
+        layout.order = secs.map(secKey);
+      }
+      saveLayout(); applyLayout(); last && render(last);
+      return;
+    }
+    const h2 = e.target.closest('.card > .head h2');
+    if (h2) {
+      const k = h2.textContent;
+      layout.collapsed = layout.collapsed.includes(k) ? layout.collapsed.filter(x => x !== k) : [...layout.collapsed, k];
+      saveLayout(); applyLayout(); last && render(last);
+    }
+  });
+  $('editBtn').addEventListener('click', () => {
+    const on = document.body.classList.toggle('editing');
+    $('editBtn').textContent = on ? 'Done' : 'Customize';
+    if (!on && layout.order.length === 0) return;
+  });
+  const th = localStorage.getItem('sysdash-theme') || '';
+  $('theme').value = th;
+  if (th) document.documentElement.dataset.theme = th;
+  $('theme').addEventListener('change', e => {
+    const v = e.target.value;
+    if (v) document.documentElement.dataset.theme = v; else delete document.documentElement.dataset.theme;
+    localStorage.setItem('sysdash-theme', v);
+    Object.values(charts).forEach(c => c.svg = null);
+    Object.keys(charts).forEach(k => delete charts[k]);
+    last && render(last);
+  });
+  applyLayout();
+}
+setupLayout();
+
+async function post(url, body) {
+  const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
+  return r.json().catch(() => ({}));
+}
+$('stBtn').addEventListener('click', () => { $('stBtn').disabled = true; post('/api/speedtest'); });
+$('testAlert').addEventListener('click', () => post('/api/test-alert'));
+$('setNotify').addEventListener('change', e => post('/api/settings', { notify: e.target.checked }));
+$('setLan').addEventListener('change', e => post('/api/settings', { lan: e.target.checked }).then(r => { if (r.restarting) $('lanInfo').textContent = 'Restarting…'; }));
+
+// ---------- history ----------
+let histRange = '24h', histData = null;
+async function loadHistory() {
+  try { histData = await (await fetch('/api/history?range=' + histRange, { cache: 'no-store' })).json(); renderHistory(); } catch (e) {}
+}
+function renderHistory() {
+  const H = histData; if (!H) return;
+  const S = [css('--series-1'), css('--series-2'), css('--series-3'), css('--series-4')];
+  const base = { t: H.t, window: H.span, end: Date.now() / 1000 };
+  const started = H.since ? new Date(H.since * 1000) : null;
+  $('histNote').textContent = !H.t.length ? 'Collecting… history is saved every 10 seconds.'
+    : `Each point is a ${H.bucket >= 3600 ? H.bucket / 3600 + '-hour' : H.bucket >= 60 ? Math.round(H.bucket / 60) + '-minute' : H.bucket + '-second'} average. Recording since ${started.toLocaleString()}; kept for 30 days.`;
+  const avg = a => { const v = a.filter(x => x != null); return v.length ? v.reduce((p, c) => p + c, 0) / v.length : null; };
+  const mx = a => Math.max(...a.filter(x => x != null));
+  chart('hCpu', { ...base, max: 100, fmt: v => Math.round(v) + '%', series: [{ name: 'CPU', color: S[0], values: H.cpu }] });
+  legend('lgHMem', [{ name: 'Used', color: S[0], value: 'avg ' + fmtBytes(avg(H.mem_used)) }, { name: 'Compressed', color: S[1], value: fmtBytes(avg(H.mem_comp)) }]);
+  chart('hMem', { ...base, max: 16 * GB, fmt: v => (v / GB).toFixed(0) + ' GB', series: [{ name: 'Used', color: S[0], values: H.mem_used }, { name: 'Compressed', color: S[1], values: H.mem_comp }] });
+  legend('lgHNet', [{ name: 'Download', color: S[0], value: 'peak ' + fmtBits(mx(H.net_down)) }, { name: 'Upload', color: S[1], value: fmtBits(mx(H.net_up)) }]);
+  chart('hNet', { ...base, floor: 125000, fmt: v => fmtBits(v).replace(/\.0+ /, ' '), series: [{ name: 'Download', color: S[0], values: H.net_down }, { name: 'Upload', color: S[1], values: H.net_up }] });
+  chart('hPing', { ...base, floor: 20, fmt: v => Math.round(v) + ' ms', series: [{ name: 'Internet', color: S[0], values: H.ping_i }] });
+  legend('lgHTemp', [{ name: 'CPU', color: S[0], value: 'max ' + deg(mx(H.cpu_temp)) }, { name: 'GPU', color: S[1], value: deg(mx(H.gpu_temp)) }]);
+  chart('hTemp', { ...base, max: 110, fmt: v => Math.round(v) + '°', series: [{ name: 'CPU', color: S[0], values: H.cpu_temp }, { name: 'GPU', color: S[1], values: H.gpu_temp }] });
+  legend('lgHPow', [{ name: 'Whole Mac', color: S[0], value: 'avg ' + watts(avg(H.power)) }]);
+  chart('hPow', { ...base, floor: 50, fmt: v => Math.round(v) + ' W', series: [{ name: 'Whole Mac', color: S[0], values: H.power }] });
+  const mn = a => { const v = (a || []).filter(x => x != null); return v.length ? Math.min(...v) : null; };
+  const ul = H.ups_load || [], uv = H.ups_volts || [];
+  legend('lgHUpsLoad', [{ name: 'Load', color: S[0], value: ul.some(x => x != null) ? `avg ${Math.round(avg(ul))} W · peak ${Math.round(mx(ul))} W` : '–' }]);
+  chart('hUpsLoad', { ...base, floor: 100, fmt: v => Math.round(v) + ' W', series: [{ name: 'Load', color: S[0], values: ul }] });
+  legend('lgHUpsVolt', [{ name: 'Mains', color: S[0], value: uv.some(x => x != null) ? `${Math.round(mn(uv))}–${Math.round(mx(uv))} V` : '–' }]);
+  chart('hUpsVolt', { ...base, max: 150, fmt: v => Math.round(v) + ' V', series: [{ name: 'Mains', color: S[0], values: uv }] });
+}
+$('histRange').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  histRange = b.dataset.r;
+  $('histRange').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+  loadHistory();
+});
+loadHistory();
+setInterval(loadHistory, 30000);
+window.addEventListener('resize', () => renderHistory());
+
+let last = null;
+async function tick() {
+  try {
+    const r = await fetch('/api/stats', { cache: 'no-store' });
+    last = await r.json();
+    render(last);
+    $('liveDot').className = 'dot';
+    $('liveText').textContent = 'Live · ' + new Date().toLocaleTimeString();
+  } catch (e) {
+    $('liveDot').className = 'dot off';
+    $('liveText').textContent = 'Disconnected – is server.py running?';
+  }
+}
+tick();
+setInterval(tick, 1000);
+window.addEventListener('resize', () => last && render(last));
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => last && render(last));
+</script>
+</body>
+</html>

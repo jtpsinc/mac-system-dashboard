@@ -1,0 +1,10 @@
+# built binaries
+sysdash-helper
+sysdash-fan
+# runtime data (never commit: holds your password, history and network scan)
+config.json
+history.db*
+server.log
+*.bak*
+__pycache__/
+.DS_Store
