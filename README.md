@@ -1,6 +1,8 @@
 # Mac System Dashboard
 
-A live system dashboard for macOS that runs in your browser. Plain Python 3 (standard library only), one HTML page, and two small C helpers. No dependencies to install.
+A live system dashboard for macOS that runs in your browser. Plain Python 3 (standard library only), one HTML page, and two small C helpers. No third-party Python packages are required.
+
+**[Download the macOS installer (ZIP)](https://github.com/jtpsinc/mac-system-dashboard/releases/download/installer-31cde8d-preview.1/Mac-System-Dashboard.zip)** · [Installation instructions](#install) · [Prerelease notes](https://github.com/jtpsinc/mac-system-dashboard/releases/tag/installer-31cde8d-preview.1)
 
 ## What it shows
 
@@ -19,8 +21,21 @@ Built and tested on an Intel Mac mini (2018) with macOS 15. Sensor names and som
 
 ## Install
 
+### Install from the ZIP
+
+This installer is an unsigned preview. Setup and rollback have been tested with simulated services only. Testing on macOS is still pending.
+
+1. Make sure you have Apple’s Command Line Tools with Python 3.9 or later and `clang`. If needed, run `xcode-select --install` in Terminal and finish the setup.
+2. [Download Mac-System-Dashboard.zip](https://github.com/jtpsinc/mac-system-dashboard/releases/download/installer-31cde8d-preview.1/Mac-System-Dashboard.zip) and double-click the ZIP in Finder to extract it.
+3. Open the **Mac System Dashboard** folder and double-click `Install.command`. Type `y` in Terminal and press Return. Use your regular Mac account without `sudo`.
+4. The dashboard opens in your browser and starts automatically at login. Bookmark <http://127.0.0.1:8765> to reopen it.
+
+Keep the extracted folder for `Uninstall.command`. Upgrades preserve your history and settings, including network access.
+
+### Install from source
+
 ```sh
-git clone <this repo> && cd mac-system-dashboard
+git clone https://github.com/jtpsinc/mac-system-dashboard.git && cd mac-system-dashboard
 sh install.sh
 ```
 
@@ -36,7 +51,7 @@ Your settings, history and the generated password are kept in `~/Library/Applica
 
 ## From other devices
 
-By default the dashboard also listens on your local network. Other devices must sign in with a random password the dashboard generates on first run (shown on the page when you open it on the Mac itself; any user name). Requests from the Mac itself never need it. Set `SYSDASH_LOCAL_ONLY=1` to listen on 127.0.0.1 only.
+Fresh ZIP installations allow access only from the Mac itself. To connect from another device, enable local network access in the dashboard settings on the Mac. Fresh source installations enable local network access by default. Other devices must sign in with a random password the dashboard generates on first run (shown on the page when you open it on the Mac itself; any user name). Requests from the Mac itself never need it. Set `SYSDASH_LOCAL_ONLY=1` to listen on 127.0.0.1 only.
 
 Settings, fan control, the security re-check and other changes are only allowed from the Mac itself.
 
@@ -51,6 +66,10 @@ Each of these needs one sudoers rule, limited to a single program. The page show
 | Restart, shut down, sharing switches | `/etc/sudoers.d/sysdash-remote` | `/usr/local/libexec/sysdash-remote` (`remotectl.sh`) |
 
 ## Uninstall
+
+**ZIP installation** — Double-click `Uninstall.command` in the extracted folder, type `y` and press Return. This removes the dashboard and its login service while keeping your settings and history. If you enabled optional admin features, undo them in the dashboard first.
+
+**Source installation** — Run one of these commands from the repository folder.
 
 ```sh
 sh uninstall.sh          # keeps your history and settings
