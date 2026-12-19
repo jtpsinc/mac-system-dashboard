@@ -2,7 +2,7 @@
 
 A live system dashboard for macOS that runs in your browser. Plain Python 3 (standard library only), one HTML page, and two small C helpers. No third-party Python packages are required.
 
-**[Download the macOS installer (ZIP)](https://github.com/jtpsinc/mac-system-dashboard/releases/download/installer-preview.2/Mac-System-Dashboard.zip)** · [Installation instructions](#install) · [Prerelease notes](https://github.com/jtpsinc/mac-system-dashboard/releases/tag/installer-preview.2)
+**[Download the macOS installer (ZIP)](https://github.com/jtpsinc/mac-system-dashboard/releases/download/installer-preview.2/Mac-System-Dashboard.zip)** · [Installation instructions](#install) · [Release notes](https://github.com/jtpsinc/mac-system-dashboard/releases/tag/installer-preview.2)
 
 ## What it shows
 
@@ -23,7 +23,7 @@ Built and tested on an Intel Mac mini (2018) with macOS 15. Sensor names and som
 
 ### Install from the ZIP
 
-This installer is an unsigned preview. Setup and rollback have been tested with simulated services only. Testing on macOS is still pending.
+This installer is unsigned. Setup and rollback have been tested with simulated services only. It has not been tested on a real Mac yet.
 
 1. Make sure you have Apple’s Command Line Tools with Python 3.9 or later and `clang`. If needed, run `xcode-select --install` in Terminal and finish the setup.
 2. [Download Mac-System-Dashboard.zip](https://github.com/jtpsinc/mac-system-dashboard/releases/download/installer-preview.2/Mac-System-Dashboard.zip) and double-click the ZIP in Finder to extract it.
