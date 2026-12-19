@@ -1,0 +1,24 @@
+MAC SYSTEM DASHBOARD   /   jtpsinc
+
+Open Install.command in Finder and type y when prompted.
+Use your normal Mac account. No sudo or GitHub checkout is needed.
+Apple Command Line Tools with Python 3.9+ and clang are required.
+If missing, run xcode-select --install in Terminal and finish Apple's setup first.
+This unsigned installer opens in Terminal. Review the files before running.
+If Finder blocks the command, you can run it in Terminal by typing /bin/sh
+followed by a space, dragging Install.command into Terminal and pressing Return.
+
+The dashboard opens at http://127.0.0.1:8765 and starts at login.
+New installs are local only. Upgrades retain settings, including LAN access.
+Network connections use plain HTTP. Keep LAN access off for local use.
+Optional administrator features are not enabled by the installer.
+The upstream project targets Intel Macs. Apple silicon may show fewer sensors.
+
+To remove the app, open Uninstall.command. It keeps your settings, history,
+logs and any backups in ~/Library/Application Support/SystemDashboard.
+If you enabled optional admin features separately, undo them in the dashboard
+before uninstalling. The uninstaller leaves those system files alone.
+
+Source: https://github.com/jtpsinc/mac-system-dashboard
+License: Resources/source/LICENSE
+Built from the repository by installer/build.sh.
