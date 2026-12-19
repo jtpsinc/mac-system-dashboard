@@ -4,6 +4,10 @@ A live system dashboard for macOS that runs in your browser. Plain Python 3 (sta
 
 **[Download the macOS installer (ZIP)](https://github.com/jtpsinc/mac-system-dashboard/releases/download/installer-preview.2/Mac-System-Dashboard.zip)** · [Installation instructions](#install) · [Release notes](https://github.com/jtpsinc/mac-system-dashboard/releases/tag/installer-preview.2)
 
+![Mac System Dashboard showing CPU, memory and network activity with sample readings](docs/dashboard.png)
+
+*Preview of the dashboard with simulated readings. Available sensors depend on your Mac.*
+
 ## What it shows
 
 - **Live (1 s):** CPU per core, memory and pressure, GPU engines, network, disk activity
