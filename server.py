@@ -2,7 +2,8 @@
 """Live system dashboard for macOS. Standard library only.
 
 Run:  python3 server.py   then open http://127.0.0.1:8765
-Also listens on your local network, behind a password (set SYSDASH_LOCAL_ONLY=1 for 127.0.0.1 only).
+Can also listen on your local network, behind a password, if you turn that on in Settings
+(SYSDASH_LOCAL_ONLY=1 keeps it on 127.0.0.1 whatever the setting).
 """
 import ctypes, json, os, re, shutil, socket, subprocess, threading, time
 from collections import deque
@@ -15,6 +16,8 @@ import security as SEC
 
 PORT = int(os.environ.get("PORT", "8765"))
 HOST = "0.0.0.0" if F.config.get("lan") and not os.environ.get("SYSDASH_LOCAL_ONLY") else "127.0.0.1"
+_own_name = F.run(["scutil", "--get", "LocalHostName"]).strip().lower()
+LOCAL_NAMES = {"localhost", "127.0.0.1", "::1"} | ({_own_name + ".local"} if _own_name else set())
 HISTORY = 300          # seconds of history kept (5 minutes at 1 s per point)
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -713,8 +716,18 @@ class Handler(BaseHTTPRequestHandler):
     def local(self):
         return F.is_local(self.client_address[0])
 
+    def host_ok(self):
+        """Refuse a website's own name pointed at this Mac (DNS rebinding). Requests from the Mac itself
+        skip the password, so for those only the Mac's own names are accepted."""
+        host = re.sub(r":\d+$", "", self.headers.get("Host") or "").strip("[]").lower()
+        if self.local():
+            return host in LOCAL_NAMES
+        return host == "localhost" or host.endswith(".local") or bool(re.fullmatch(r"[\d.]+|[0-9a-f:]+", host))
+
     def do_GET(self):
         u = urlparse(self.path)
+        if self.local() and not self.host_ok():
+            return self.send_error(403)
         # home-screen app files: harmless, and phones fetch them without the password
         if u.path == "/manifest.webmanifest":
             return self.send(json.dumps(X.MANIFEST).encode(), "application/manifest+json")
@@ -756,9 +769,8 @@ class Handler(BaseHTTPRequestHandler):
         # and we never say yes), so it can't press these buttons behind your back.
         if not (self.headers.get("Content-Type") or "").startswith("application/json"):
             return self.send_error(415)
-        host = (self.headers.get("Host") or "").rsplit(":", 1)[0].strip("[]").lower()
-        if not (host == "localhost" or host.endswith(".local") or re.fullmatch(r"[\d.]+|[0-9a-f:]+", host)):
-            return self.send_error(403)   # a website's own name pointed at this Mac (DNS rebinding)
+        if not self.host_ok():
+            return self.send_error(403)
         u = urlparse(self.path)
         n = int(self.headers.get("Content-Length") or 0)
         try:

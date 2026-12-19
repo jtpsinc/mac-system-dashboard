@@ -1,6 +1,6 @@
 #!/bin/sh
 # Install the dashboard for the current user and start it at login.
-# Usage: ./install.sh            (from inside this folder)
+# Usage: sh install.sh            (from inside this folder)
 set -e
 APP="$HOME/Library/Application Support/SystemDashboard/app"
 PLIST="$HOME/Library/LaunchAgents/local.sysdash.plist"
@@ -35,6 +35,14 @@ cat > "$PLIST" <<EOF
 </plist>
 EOF
 
-launchctl bootout "gui/$(id -u)/local.sysdash" 2>/dev/null || true
+# Stopping takes a moment; starting again before it has finished fails.
+JOB="gui/$(id -u)/local.sysdash"
+launchctl bootout "$JOB" 2>/dev/null || true
+tries=0
+while launchctl print "$JOB" >/dev/null 2>&1; do
+  tries=$((tries + 1))
+  [ "$tries" -le 50 ] || { echo "The previous dashboard is still running. Try again in a moment." >&2; exit 1; }
+  sleep 0.2
+done
 launchctl bootstrap "gui/$(id -u)" "$PLIST"
 echo "Dashboard installed. Open http://127.0.0.1:8765"

@@ -282,7 +282,7 @@ def basics():
 
 
 # ---------- put it together ----------
-OURS = {"sysdash-fan", "sysdash-powermetrics"}
+OURS = {"sysdash-fan", "sysdash-powermetrics", "sysdash-remote"}
 _slow = {"t": 0, "malware": [], "last_scan": None, "logins": []}
 
 

@@ -2,7 +2,7 @@
 
 A live system dashboard for macOS that runs in your browser. Plain Python 3 (standard library only), one HTML page, and two small C helpers. No third-party Python packages are required.
 
-**[Download the macOS installer (ZIP)](https://github.com/jtpsinc/mac-system-dashboard/releases/download/installer-31cde8d-preview.1/Mac-System-Dashboard.zip)** · [Installation instructions](#install) · [Prerelease notes](https://github.com/jtpsinc/mac-system-dashboard/releases/tag/installer-31cde8d-preview.1)
+**[Download the macOS installer (ZIP)](https://github.com/jtpsinc/mac-system-dashboard/releases/download/installer-preview.2/Mac-System-Dashboard.zip)** · [Installation instructions](#install) · [Prerelease notes](https://github.com/jtpsinc/mac-system-dashboard/releases/tag/installer-preview.2)
 
 ## What it shows
 
@@ -26,7 +26,7 @@ Built and tested on an Intel Mac mini (2018) with macOS 15. Sensor names and som
 This installer is an unsigned preview. Setup and rollback have been tested with simulated services only. Testing on macOS is still pending.
 
 1. Make sure you have Apple’s Command Line Tools with Python 3.9 or later and `clang`. If needed, run `xcode-select --install` in Terminal and finish the setup.
-2. [Download Mac-System-Dashboard.zip](https://github.com/jtpsinc/mac-system-dashboard/releases/download/installer-31cde8d-preview.1/Mac-System-Dashboard.zip) and double-click the ZIP in Finder to extract it.
+2. [Download Mac-System-Dashboard.zip](https://github.com/jtpsinc/mac-system-dashboard/releases/download/installer-preview.2/Mac-System-Dashboard.zip) and double-click the ZIP in Finder to extract it.
 3. Open the **Mac System Dashboard** folder and double-click `Install.command`. Type `y` in Terminal and press Return. Use your regular Mac account without `sudo`.
 4. The dashboard opens in your browser and starts automatically at login. Bookmark <http://127.0.0.1:8765> to reopen it.
 
@@ -51,9 +51,13 @@ Your settings, history and the generated password are kept in `~/Library/Applica
 
 ## From other devices
 
-Fresh ZIP installations allow access only from the Mac itself. To connect from another device, enable local network access in the dashboard settings on the Mac. Fresh source installations enable local network access by default. Other devices must sign in with a random password the dashboard generates on first run (shown on the page when you open it on the Mac itself; any user name). Requests from the Mac itself never need it. Set `SYSDASH_LOCAL_ONLY=1` to listen on 127.0.0.1 only.
+New installations allow access only from the Mac itself. To connect from another device, turn on local network access in the dashboard settings on the Mac. Upgrades keep the setting you had. Other devices must sign in with a random password the dashboard generates on first run (shown on the page when you open it on the Mac itself; any user name). Requests from the Mac itself never need it. Set `SYSDASH_LOCAL_ONLY=1` to listen on 127.0.0.1 only, whatever the setting.
 
-Settings, fan control, the security re-check and other changes are only allowed from the Mac itself.
+The connection is plain HTTP, so the password and everything on the page travel unencrypted. Only turn this on for a network you trust, and don't forward the port to the internet.
+
+**Anyone with the password can control the Mac, not just look.** From another device they can lock it, put it to sleep, open Startup Disk settings (if it has Boot Camp), and start a speed test or network scan. If you did the optional remote control setup below, they can also restart it, shut it down, and turn SSH, Screen Sharing and Remote Management on or off.
+
+Settings, the password, fan control, quitting apps, the UPS self-test, disk scans and the security re-check only work from the Mac itself.
 
 ## Optional admin features
 
@@ -88,6 +92,8 @@ sh uninstall.sh --all    # removes them too
 | `helper.c` | read-only SMC sensors, NVMe SMART, UPS readings |
 | `fanctl.c` | sets fan speed (root, optional) |
 | `remotectl.sh` | restart/shutdown/sharing actions (root, optional) |
+| `install.sh`, `uninstall.sh` | install from source, and remove it |
+| `installer/` | the ZIP installer; `sh installer/build.sh` builds the ZIP from this repository |
 
 ## License
 

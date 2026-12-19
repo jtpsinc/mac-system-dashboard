@@ -817,6 +817,8 @@ def ups_alerts(u):
         F.clear_alert("ups_overload", "The battery backup is no longer overloaded.")
     if f.get("replace_battery"):
         F.raise_alert("ups_replace", "warning", "The battery backup says its battery needs replacing.")
+    else:
+        F.clear_alert("ups_replace", "The battery backup no longer says its battery needs replacing.")
     if u.get("test") in (2, 3):
         F.raise_alert("ups_test", "critical" if u["test"] == 3 else "warning",
                       f"The battery backup's self-test {'failed' if u['test'] == 3 else 'passed with a warning'}. The battery may need replacing.")
@@ -877,7 +879,7 @@ def icon(size):
     return _icons[size]
 
 
-MANIFEST = {"name": F.MAC_NAME + " dashboard", "short_name": F.MAC_NAME[:12], "start_url": "/", "display": "standalone",
+MANIFEST = {"name": "Mac System Dashboard", "short_name": "Dashboard", "start_url": "/", "display": "standalone",
             "background_color": "#111111", "theme_color": "#111111",
             "icons": [{"src": "/icon-192.png", "sizes": "192x192", "type": "image/png"},
                       {"src": "/icon-512.png", "sizes": "512x512", "type": "image/png"}]}

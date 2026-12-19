@@ -1138,7 +1138,7 @@ function renderFeatures(d, h, S) {
     });
   }
   if (se) $('lanInfo').innerHTML = se.lan
-    ? (se.listening_on_network ? `Open one of these on your phone or another computer:<br>${se.urls.map(u => `<b>${esc(u)}</b>`).join('<br>')}<br>User name: anything · Password: <b class="pw" id="pw">••••••••</b> <a href="#" id="pwShow">show</a> · <a href="#" id="pwNew">change</a>` : 'Restarting to open it to your network…')
+    ? (se.listening_on_network ? `Open one of these on your phone or another computer:<br>${se.urls.map(u => `<b>${esc(u)}</b>`).join('<br>')}<br>User name: anything · Password: <b class="pw" id="pw">••••••••</b> <a href="#" id="pwShow">show</a> · <a href="#" id="pwNew">change</a><br>The connection isn't encrypted, so only use this on a network you trust.` : 'Restarting to open it to your network…')
     : 'Only this Mac can open the dashboard.';
   const pwShow = $('pwShow'); if (pwShow) pwShow.onclick = e => { e.preventDefault(); $('pw').textContent = $('pw').textContent.startsWith('•') ? se.password : '••••••••'; };
   const pwNew = $('pwNew'); if (pwNew) pwNew.onclick = e => { e.preventDefault(); if (confirm('Make a new password? Other devices will need the new one.')) post('/api/settings', { new_password: true }); };

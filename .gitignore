@@ -8,3 +8,5 @@ server.log
 *.bak*
 __pycache__/
 .DS_Store
+# built installer
+dist/

@@ -25,7 +25,7 @@ MAC_NAME = run(["scutil", "--get", "ComputerName"]).strip() or "Mac"
 
 # ======================= settings =======================
 CONFIG_PATH = os.path.join(DATA_DIR, "config.json")
-DEFAULTS = {"lan": True, "password": None, "notify": True,
+DEFAULTS = {"lan": False, "password": None, "notify": True,
             "fan_curve": {"on": False, "low": 70, "high": 90},
             "watch": {"new_device": True, "remote": True, "crash": True, "leak": True, "security": True},
             "disk_protected": False,
