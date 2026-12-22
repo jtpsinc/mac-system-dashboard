@@ -1,0 +1,24 @@
+name: Dashboard checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  dashboard:
+    runs-on: macos-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check shell scripts and C helpers
+        run: |
+          for script in *.sh installer/*.sh installer/*.command; do
+            sh -n "$script"
+          done
+          clang -fsyntax-only helper.c fanctl.c
+      - name: Test access controls and installer upgrades
+        run: python3 -m unittest discover -s tests -v
+      - name: Build and verify the installer archive
+        run: |
+          sh installer/build.sh
+          unzip -tq dist/Mac-System-Dashboard.zip
