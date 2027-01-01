@@ -1,6 +1,6 @@
 """Extra dashboard features: sensors, SSD health, history, alerts, speed tests,
 software updates, background items, network health, settings and access control."""
-import base64, hmac, json, os, plistlib, re, secrets, sqlite3, statistics, subprocess, threading, time
+import base64, hmac, json, os, plistlib, re, secrets, sqlite3, ssl, statistics, subprocess, threading, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DATA_DIR = os.environ.get("SYSDASH_DATA", os.path.expanduser("~/Library/Application Support/SystemDashboard"))
@@ -43,8 +43,10 @@ def load_config():
             cfg[k].update(saved.get(k, {}))
     except (OSError, ValueError):
         pass
-    if not cfg.get("password"):
-        cfg["password"] = secrets.token_urlsafe(9)
+    # Never reuse a password from a version that allowed plain HTTP on the LAN.
+    if not cfg.get("password") or not cfg.get("https_password"):
+        cfg["password"] = secrets.token_urlsafe(18)
+        cfg["https_password"] = True
         save_config(cfg)
     return cfg
 
@@ -65,10 +67,10 @@ def is_local(addr):
 
 
 def authorized(handler):
-    """Requests from this Mac are always allowed; others need LAN access on and the password."""
-    if is_local(handler.client_address[0]):
+    """Only the loopback listener grants password-free access."""
+    if handler.local():
         return True
-    if not config.get("lan"):
+    if not config.get("lan") or not isinstance(handler.connection, ssl.SSLSocket):
         return False
     h = handler.headers.get("Authorization", "")
     if h.startswith("Basic "):
@@ -85,10 +87,10 @@ def lan_urls(port):
     for iface in run(["ifconfig", "-l"]).split():
         ip = run(["ipconfig", "getifaddr", iface]).strip()
         if ip and not ip.startswith(("127.", "169.254.")) and not iface.startswith(("utun", "bridge")):
-            urls.append(f"http://{ip}:{port}")
+            urls.append(f"https://{ip}:{port}")
     host = run(["scutil", "--get", "LocalHostName"]).strip()
     if host:
-        urls.append(f"http://{host}.local:{port}")
+        urls.append(f"https://{host}.local:{port}")
     return urls
 
 

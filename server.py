@@ -2,10 +2,10 @@
 """Live system dashboard for macOS. Standard library only.
 
 Run:  python3 server.py   then open http://127.0.0.1:8765
-Can also listen on your local network, behind a password, if you turn that on in Settings
+Optional LAN access uses a separate HTTPS listener and a password
 (SYSDASH_LOCAL_ONLY=1 keeps it on 127.0.0.1 whatever the setting).
 """
-import ctypes, json, os, re, shutil, socket, subprocess, threading, time
+import ctypes, json, os, re, shutil, socket, ssl, subprocess, threading, time
 from collections import deque
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from urllib.parse import urlparse, parse_qs
@@ -15,7 +15,8 @@ import extras as X
 import security as SEC
 
 PORT = int(os.environ.get("PORT", "8765"))
-HOST = "0.0.0.0" if F.config.get("lan") and not os.environ.get("SYSDASH_LOCAL_ONLY") else "127.0.0.1"
+HOST = "127.0.0.1"
+LAN_ADDRESS = ("0.0.0.0", 8766)
 _own_name = F.run(["scutil", "--get", "LocalHostName"]).strip().lower()
 LOCAL_NAMES = {"localhost", "127.0.0.1", "::1"} | ({_own_name + ".local"} if _own_name else set())
 HISTORY = 300          # seconds of history kept (5 minutes at 1 s per point)
@@ -695,6 +696,43 @@ def details_loop():
         time.sleep(60)
 
 
+class NetworkServer(ThreadingHTTPServer):
+    """Require TLS on every connection, including connections from this Mac."""
+
+    def finish_request(self, request, client_address):
+        # Handshake in the request thread, so one slow client cannot block accept().
+        request.settimeout(10)
+        try:
+            with self.context.wrap_socket(request, server_side=True) as secure:
+                super().finish_request(secure, client_address)
+        except (ssl.SSLError, ConnectionError, socket.timeout):
+            # Plain HTTP and incomplete handshakes must never reach the handler.
+            return
+
+
+def network_server():
+    """Return the optional HTTPS listener and a local-only status message."""
+    if not F.config.get("lan"):
+        return None, ""
+    if os.environ.get("SYSDASH_LOCAL_ONLY"):
+        return None, "Network access is disabled by SYSDASH_LOCAL_ONLY."
+    try:
+        context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        context.minimum_version = ssl.TLSVersion.TLSv1_2
+        key = os.path.join(F.DATA_DIR, "lan-key.pem")
+        if os.stat(key).st_mode & 0o077:
+            return None, "Only this Mac can connect. Set permissions on lan-key.pem to 600 and restart."
+        context.load_cert_chain(os.path.join(F.DATA_DIR, "lan-cert.pem"), key, password=b"")
+    except (OSError, ValueError):
+        return None, "Only this Mac can connect. Check lan-cert.pem and lan-key.pem in the data folder and restart."
+    try:
+        srv = NetworkServer(LAN_ADDRESS, Handler)
+    except OSError:
+        return None, f"Only this Mac can connect. Check that port {LAN_ADDRESS[1]} is free and restart."
+    srv.context = context
+    return srv, ""
+
+
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, *a):
         pass
@@ -714,7 +752,7 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
 
     def local(self):
-        return F.is_local(self.client_address[0])
+        return not isinstance(self.server, NetworkServer) and F.is_local(self.client_address[0])
 
     def host_ok(self):
         """Refuse a website's own name pointed at this Mac (DNS rebinding). Requests from the Mac itself
@@ -750,7 +788,9 @@ class Handler(BaseHTTPRequestHandler):
                 fs["settings"] = {"lan": F.config["lan"], "notify": F.config["notify"], "watch": F.config["watch"],
                                   "disk_protected": F.config.get("disk_protected", False),
                                   "password": F.config["password"], "alerts": F.config["alerts"],
-                                  "urls": F.lan_urls(PORT), "listening_on_network": HOST != "127.0.0.1",
+                                  "urls": F.lan_urls(LAN_ADDRESS[1]) if self.server.lan_active else [],
+                                  "listening_on_network": self.server.lan_active,
+                                  "lan_error": self.server.lan_error,
                                   "data_dir": F.DATA_DIR}
             with lock:
                 body = {"now": now, "hist": {k: list(v) for k, v in hist.items()},
@@ -835,7 +875,7 @@ class Handler(BaseHTTPRequestHandler):
                 if k in F.config["alerts"] and isinstance(v, (int, float)):
                     F.config["alerts"][k] = v
             if body.get("new_password"):
-                F.config["password"] = F.secrets.token_urlsafe(9)
+                F.config["password"] = F.secrets.token_urlsafe(18)
             F.save_config(F.config)
             self.send({"ok": True, "restarting": restart})
             if restart:   # rebind to the new address: restart this process in place
@@ -853,6 +893,11 @@ if __name__ == "__main__":
             lambda: ([p[0] for p in ping_log], [p[1] for p in ping_log]))
     ThreadingHTTPServer.allow_reuse_address = True
     srv = ThreadingHTTPServer((HOST, PORT), Handler)
-    print(f"System dashboard running at http://127.0.0.1:{PORT}"
-          + (f" and on your network ({', '.join(F.lan_urls(PORT))})" if HOST != "127.0.0.1" else ""), flush=True)
+    lan, srv.lan_error = network_server()
+    srv.lan_active = lan is not None
+    if lan:
+        threading.Thread(target=lan.serve_forever, daemon=True).start()
+    print(f"System dashboard running at http://127.0.0.1:{PORT}", flush=True)
+    if srv.lan_error:
+        print(srv.lan_error, file=sys.stderr, flush=True)
     srv.serve_forever()

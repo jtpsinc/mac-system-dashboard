@@ -9,8 +9,10 @@ If Finder blocks the command, you can run it in Terminal by typing /bin/sh
 followed by a space, dragging Install.command into Terminal and pressing Return.
 
 The dashboard opens at http://127.0.0.1:8765 and starts at login.
-New installs are local only. Upgrades retain settings, including LAN access.
-Network connections use plain HTTP. Keep LAN access off for local use.
+Network access requires HTTPS on port 8766 and is off on new installs.
+Upgrades replace the old dashboard password once. The dashboard stays local
+until you configure a trusted certificate and private key. See the instructions at
+https://github.com/jtpsinc/mac-system-dashboard#from-other-devices
 Optional administrator features are not enabled by the installer.
 The upstream project targets Intel Macs. Apple silicon may show fewer sensors.
 
