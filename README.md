@@ -34,7 +34,7 @@ This installer is unsigned. Updating an existing installation was tested on an I
 3. Open the **Mac System Dashboard** folder and double-click `Install.command`. Type `y` in Terminal and press Return. Use your regular Mac account without `sudo`.
 4. The dashboard opens in your browser and starts automatically at login. Bookmark <http://127.0.0.1:8765> to reopen it.
 
-Keep the extracted folder for `Uninstall.command`. Upgrades preserve your history and settings, including network access.
+Keep the extracted folder for `Uninstall.command`. Upgrades keep history and settings. [Network access](#from-other-devices) now requires a certificate and a new password.
 
 ### Install from source
 
@@ -55,9 +55,16 @@ Your settings, history and the generated password are kept in `~/Library/Applica
 
 ## From other devices
 
-New installations allow access only from the Mac itself. To connect from another device, turn on local network access in the dashboard settings on the Mac. Upgrades keep the setting you had. Other devices must sign in with a random password the dashboard generates on first run (shown on the page when you open it on the Mac itself; any user name). Requests from the Mac itself never need it. Set `SYSDASH_LOCAL_ONLY=1` to listen on 127.0.0.1 only, whatever the setting.
+The dashboard on this Mac uses <http://127.0.0.1:8765>. That HTTP port only accepts local connections. Network access is off by default. Set `SYSDASH_LOCAL_ONLY=1` to keep it off regardless of the saved setting.
 
-The connection is plain HTTP, so the password and everything on the page travel unencrypted. Only turn this on for a network you trust, and don't forward the port to the internet.
+For access from another device on your home network, use HTTPS on port **8766**. Keep this port off the public internet.
+
+1. Obtain a server certificate trusted by your devices for the Mac’s local name (such as `my-mac.local`) or its LAN IP address. The name or IP must be in the certificate’s subject alternative names.
+2. In the data folder above, put the PEM certificate chain in `lan-cert.pem` and its matching unencrypted private key in `lan-key.pem`. Keep the key private. Run `chmod 600 "$HOME/Library/Application Support/SystemDashboard/lan-key.pem"` for the default folder.
+3. Turn on HTTPS access in Settings on the Mac. If it was already on, switch it off and on to reload the files. Missing or unusable files leave only local access available.
+4. Open the listed HTTPS address matching your certificate. Never bypass a certificate warning. Use any username and the dashboard password shown in Settings on the Mac.
+
+Upgrading from a version that allowed HTTP network access replaces the old dashboard password once. Update saved logins and replace old HTTP bookmarks. The local installer and health check still use port 8765.
 
 **Anyone with the password can control the Mac, not just look.** From another device they can lock it, put it to sleep, open Startup Disk settings (if it has Boot Camp), and start a speed test or network scan. If you did the optional remote control setup below, they can also restart it, shut it down, and turn SSH, Screen Sharing and Remote Management on or off.
 

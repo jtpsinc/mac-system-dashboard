@@ -3,6 +3,8 @@ sysdash-helper
 sysdash-fan
 # runtime data (never commit: holds your password, history and network scan)
 config.json
+lan-key.pem
+lan-cert.pem
 history.db*
 server.log
 *.bak*

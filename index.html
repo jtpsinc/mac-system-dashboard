@@ -571,7 +571,7 @@ code { background: var(--page); border: 1px solid var(--border); border-radius: 
     <div class="grid3 inner" style="margin-top:4px">
       <div>
         <h3>View from other devices</h3>
-        <label class="sw"><input type="checkbox" id="setLan"> Allow devices on my home network</label>
+        <label class="sw"><input type="checkbox" id="setLan"> Allow devices on my home network over HTTPS</label>
         <div id="lanInfo" class="foot" style="margin-top:8px"></div>
       </div>
       <div>
@@ -1138,8 +1138,8 @@ function renderFeatures(d, h, S) {
     });
   }
   if (se) $('lanInfo').innerHTML = se.lan
-    ? (se.listening_on_network ? `Open one of these on your phone or another computer:<br>${se.urls.map(u => `<b>${esc(u)}</b>`).join('<br>')}<br>User name: anything · Password: <b class="pw" id="pw">••••••••</b> <a href="#" id="pwShow">show</a> · <a href="#" id="pwNew">change</a><br>The connection isn't encrypted, so only use this on a network you trust.` : 'Restarting to open it to your network…')
-    : 'Only this Mac can open the dashboard.';
+    ? (se.listening_on_network ? `Use the HTTPS address that matches your certificate:<br>${se.urls.map(u => `<b>${esc(u)}</b>`).join('<br>')}<br>User name: anything · Password: <b class="pw" id="pw">••••••••</b> <a href="#" id="pwShow">show</a> · <a href="#" id="pwNew">change</a><br>Never continue past a certificate warning.` : esc(se.lan_error || 'Restarting…'))
+    : 'Only this Mac can open the dashboard. For HTTPS access, first install lan-cert.pem and lan-key.pem in the data folder (see README).';
   const pwShow = $('pwShow'); if (pwShow) pwShow.onclick = e => { e.preventDefault(); $('pw').textContent = $('pw').textContent.startsWith('•') ? se.password : '••••••••'; };
   const pwNew = $('pwNew'); if (pwNew) pwNew.onclick = e => { e.preventDefault(); if (confirm('Make a new password? Other devices will need the new one.')) post('/api/settings', { new_password: true }); };
 }
